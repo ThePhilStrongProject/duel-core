@@ -266,3 +266,32 @@ describe('done-when: level 1 from an empty program, with clicks only', () => {
     expect(statusText(s)).toBe('Passes example: now run without debugger');
   });
 });
+
+describe('failed submission', () => {
+  const failing = { input: [5], expected: [10] };
+
+  it('loads the failing test as the example and explains why in the status', () => {
+    let s = apply(doubler(), { type: 'step' });
+    s = reduce(s, { type: 'submitFailed', test: failing, notice: 'Failed test 7/21: output 1 should be 10, got 5' });
+    expect(current(s).input).toEqual([5]);
+    expect(current(s).cycles).toBe(0);
+    expect(s.expected).toEqual([10]);
+    expect(statusText(s)).toBe('Failed test 7/21: output 1 should be 10, got 5');
+  });
+
+  it('the notice gives way to the normal status once the machine moves, and returns on reset', () => {
+    let s = reduce(doubler(), { type: 'submitFailed', test: failing, notice: 'Failed' });
+    s = reduce(s, { type: 'step' });
+    expect(statusText(s)).toBe('Paused');
+    s = reduce(s, { type: 'reset' });
+    expect(statusText(s)).toBe('Failed');
+  });
+
+  it('an edit clears the notice', () => {
+    let s = reduce(doubler(), { type: 'submitFailed', test: failing, notice: 'Failed' });
+    s = reduce(s, { type: 'cycleOperand', line: 1, slot: 1 });
+    expect(s.notice).toBeNull();
+    expect(statusText(s)).toBe('Paused');
+  });
+});
+

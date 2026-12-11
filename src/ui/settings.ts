@@ -1,4 +1,4 @@
-/** Player settings (docs/UI.md "Settings"). Persisted in M6. */
+/** Player settings (docs/UI.md "Settings"). Saved to localStorage by storage.ts. */
 
 export type RunSpeed = 'slow' | 'normal' | 'fast' | 'turbo';
 

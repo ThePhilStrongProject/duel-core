@@ -322,11 +322,15 @@ h1.inverse {
 }
 
 .level-row .col-score {
-  width: 22ch;
+  /* Fits "Best 99999.9 / par 99999.9" plus a space before the status. */
+  width: 27ch;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .level-row .col-status {
   width: 8ch;
+  flex-shrink: 0;
 }
 
 .seed-field {
@@ -473,4 +477,13 @@ h1.inverse {
 .btn--ready {
   outline: 2px solid var(--fg);
   outline-offset: 3px;
+}
+
+/* A wrapper that takes no part in layout (used for a disabled <fieldset>). */
+.contents {
+  display: contents;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
 }

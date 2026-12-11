@@ -32,6 +32,8 @@ export interface Session {
   input: number[];
   expected: number[];
   entry: NumberEntry | null;
+  /** Why the last submission failed; shown while the machine is at the start of the example. */
+  notice: string | null;
 }
 
 export type Action =
@@ -54,7 +56,8 @@ export type Action =
   | { type: 'pause' }
   | { type: 'tick' }
   | { type: 'reset' }
-  | { type: 'loadExample'; test: { input: number[]; expected: number[] } };
+  | { type: 'loadExample'; test: { input: number[]; expected: number[] } }
+  | { type: 'submitFailed'; test: { input: number[]; expected: number[] }; notice: string };
 
 export function createSession(program: Program, test: { input: number[]; expected: number[] }): Session {
   return {
@@ -66,6 +69,7 @@ export function createSession(program: Program, test: { input: number[]; expecte
     input: [...test.input],
     expected: [...test.expected],
     entry: null,
+    notice: null,
   };
 }
 
@@ -88,6 +92,7 @@ export function passesExample(s: Session): boolean {
 export function statusText(s: Session): string {
   if (s.running) return 'Running';
   const m = current(s);
+  if (s.notice !== null && s.history.length === 1) return s.notice;
   if (atCap(m)) return `Timeout: ${CYCLE_CAP.toLocaleString('en-GB')} cycles without halting`;
   if (m.status !== 'halted') return 'Paused';
   const failure = compareOutput(s.expected, m.output);
@@ -104,6 +109,7 @@ function edited(s: Session, program: Program, selected: number | null, breakpoin
     history: [initialMachine(s.input)],
     running: false,
     entry: null,
+    notice: null,
   };
 }
 
@@ -265,6 +271,9 @@ export function reduce(s: Session, a: Action): Session {
         history: [initialMachine(a.test.input)],
         running: false,
       };
+
+    case 'submitFailed':
+      return { ...reduce(s, { type: 'loadExample', test: a.test }), entry: null, notice: a.notice };
   }
 }
 
