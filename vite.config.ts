@@ -11,7 +11,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'script-defer',
+      // Registered from src/main.tsx so the page can reload onto a new version.
+      injectRegister: false,
       manifest: {
         name: 'Duel Core',
         short_name: 'Duel Core',
@@ -30,6 +31,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // A new deploy takes over at once instead of waiting until every tab is closed. The plugin
+        // only sets these itself when it injects the registration script, which this app does not.
+        skipWaiting: true,
+        clientsClaim: true,
         // Everything the game needs, including the submission worker and the font files, works offline.
         globPatterns: ['**/*.{js,css,html,png,woff,woff2}'],
       },
