@@ -1,4 +1,7 @@
-/* rev0 theme tokens (docs/UI.md). Components use only these variables. */
+/*
+ * rev0 theme tokens (docs/UI.md). Components and app.css use only these
+ * variables; a later era adds another [data-theme] block, not new rules.
+ */
 :root[data-theme='rev0'] {
   --bezel: #1a1a17;
   --bezel-edge: #262622;
@@ -10,35 +13,15 @@
   --select: rgba(143, 220, 164, 0.14);
   --glow: 0 0 6px rgba(143, 220, 164, 0.28);
   --font: 'VT323', monospace;
-  --font-size: 24px;
-}
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--bezel);
-  color: var(--fg);
-  font-family: var(--font);
-  font-size: var(--font-size);
-  text-shadow: var(--glow);
-}
+  /* Screen effects. */
+  --scanlines: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px);
+  --vignette: inset 0 0 120px rgba(0, 0, 0, 0.75);
+  --screen-inner-shadow: inset 0 0 80px rgba(0, 0, 0, 0.9);
+  --flicker-min: 0.97;
 
-.screen {
-  margin: 36px 40px;
-  padding: 24px 32px;
-  border-radius: 28px;
-  background: var(--screen-bg);
-  box-shadow: 0 0 0 10px var(--bezel-edge);
-  text-transform: uppercase;
-}
-
-.inverse {
-  display: inline-block;
-  margin: 0;
-  padding: 0 8px;
-  font-size: 30px;
-  font-weight: 400;
-  background: var(--fg);
-  color: var(--fg-inverse);
-  text-shadow: none;
+  /* Shape. */
+  --screen-radius: 28px;
+  --bezel-ring: 10px;
+  --text-case: uppercase;
 }
