@@ -1,0 +1,81 @@
+# Interface: Phase 1 (rev 0 terminal)
+
+The whole game is drawn as one CRT terminal screen. Everything is clickable; nothing requires the keyboard.
+
+## Theme tokens: `rev0`
+
+Apply as CSS custom properties on the root element. Components use only these variables.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bezel` | `#1A1A17` | Page background around the screen |
+| `--bezel-edge` | `#262622` | 10 px ring around the screen |
+| `--screen-bg` | `radial-gradient(ellipse at center, #0A120D 0%, #050806 70%, #020302 100%)` | Screen |
+| `--fg` | `#8FDCA4` | All text, borders of active things, inverse-video fills |
+| `--fg-inverse` | `#050806` | Text on inverse-video fills |
+| `--line` | `#2F5A3C` | Pane borders, palette key borders |
+| `--muted` | `#5E9A70` | Hints and locked features (meets 4.5:1 on the screen background) |
+| `--select` | `rgba(143,220,164,.14)` | Selected program line |
+| `--glow` | `0 0 6px rgba(143,220,164,.28)` | `text-shadow` on all text |
+| `--font` | `'VT323', monospace` (Google Fonts) | Everything, 24 px base |
+
+Screen effects, all disabled under `prefers-reduced-motion` and by a Settings toggle:
+
+- Scanlines: `repeating-linear-gradient(180deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px)` overlay with `pointer-events: none`.
+- Vignette: `inset 0 0 120px rgba(0,0,0,.75)` overlay.
+- Flicker: opacity between 0.97 and 1 on a 0.15 s loop.
+
+Keep it soft. No harsh neon, no strong bloom.
+
+Hover and focus on any clickable element: inverse video (background `--fg`, text `--fg-inverse`, no glow). Visible focus ring for keyboard users.
+
+## Screens
+
+1. **Boot:** about 2 seconds of boot text (`DUEL CORE SYS REV 0` ... memory check ... `READY`), then the level list. Any click skips it. Shown once per session.
+2. **Level list:** the 9 tier 0 levels as terminal lines: number, title, best cycles vs par, status (`LOCKED`, `OPEN`, `PASSED`). Levels unlock in order. The certification level is marked. Also a `FREE PLAY` line that asks for a seed (click-to-type field, plus a `RANDOM` button).
+3. **Puzzle:** see below. Matches `docs/reference/rev0-terminal-mockup.dc.html`.
+4. **Result:** after a passing submission. Shows cycles, size, and cost, each with par and ratio. A `CERTIFIED` stamp on the certification level. Buttons: `RETRY FOR A BETTER SCORE`, `NEXT LEVEL`, `LEVEL LIST`.
+5. **Settings:** screen effects on or off, run speed, reset progress (with confirmation).
+
+## Puzzle screen layout
+
+Top to bottom inside the screen:
+
+1. **Header:** game and tier title in inverse video on the left. In Phase 1 the right side shows `SINGLE PLAYER` (the rival status goes there in Phase 2).
+2. **Ticket line:** `TICKET 0042: <SPEC>`, `PAR: <cycles>`.
+3. **Three panes:**
+   - **Program** (about 410 px): the editor.
+   - **Machine** (flexible): text-art block diagram of IN, A, B, ALU, and OUT, with the clock, as in the mockup. The data path used by the current instruction is drawn with `=====>`, other paths with `----->`. The ALU shows the current operation. Locked hardware is listed in muted text (`MEMORY: LOCKED UNTIL REV 2`).
+   - **Tapes** (about 240 px): columns `IN`, `OUT`, `WANT`. Consumed inputs are marked. Each output shows `OK` or `!!` against the expected value, and the first mismatch is highlighted.
+4. **Instruction palette:** one key per unlocked instruction, then muted text for locked ones, then `MOVE ^`, `MOVE V`, `DELETE`.
+5. **Status bar:** `CYCLE`, `PC`, `SIZE`, status text, then `[STEP]`, `[STEP BACK]`, `[RUN]`/`[PAUSE]`, `[RESET]`, and `[RUN WITHOUT DEBUGGER]` in inverse video.
+
+## Editor behaviour (mouse first)
+
+- Click a line to select it. The selected line has the `--select` background.
+- Click a palette key to insert that instruction **after** the selected line (or at the end if nothing is selected). New instructions get default operands: `IN A`, `OUT A`, `MOV A, 1`, `ADD A, A`, `SUB A, 1`, `JMP` to the first line, `JZ A` / `JNZ A` to the first line, `HALT`.
+- Each operand is shown as a bracketed field: `[A]`, `[1]`, `[@01]`. Clicking cycles through valid values:
+  - registers: `A`, `B`
+  - sources: `A`, `B`, `0`, `1`, `2`, `-1`, then `[#]`, which opens a small number entry (click-to-type, with on-screen `+1`, `-1`, `+10`, `-10` buttons so the mouse alone can set any value)
+  - jump targets: each line number in turn, plus `END`
+- Click the gutter dot to toggle a breakpoint (`.` off, `*` on). `RUN` pauses when the next instruction is a breakpoint.
+- `MOVE ^` / `MOVE V` / `DELETE` act on the selected line. Jump targets are remapped as defined in ISA.md.
+- Lines can also be dragged to reorder (pointer events, works with touch).
+- Any edit resets the machine to the start.
+- **Text view (stretch goal):** a toggle that swaps the program pane for a plain text area using the ISA.md syntax, with inline assembler errors. Switching back re-parses; on error, stay in text view.
+- Optional keyboard shortcuts: S step, R run or pause, Delete, arrow keys to move the selection. Never required.
+
+## Debugger and submission
+
+- The machine runs against the puzzle's **example** test while debugging. Run speed is adjustable (Settings).
+- `STEP BACK` restores the previous machine state from a history of up to 10,000 states.
+- When the example halts with correct output, the status reads `PASSES EXAMPLE: NOW RUN WITHOUT DEBUGGER`.
+- `RUN WITHOUT DEBUGGER` sends the program and the puzzle's 21 tests to a Web Worker. Show a short terminal-style progress line (`TEST 07/21 OK`) as results come back. On the first failure, stop, load that test as the new visible example, show the failure reason in the status bar, and count a failed submission. On a full pass, go to the Result screen.
+
+## Sound (optional, off by default)
+
+Soft relay click per step, a low beep on failure, a short chime on pass. Use Web Audio with generated tones, no audio files.
+
+## Persistence
+
+`localStorage` key `duelcore.v1`: per level best cycles, size, cost, the best program, failed-submission count, and passed flag; settings. Wrap every read and write in try/catch and fall back to in-memory state.
