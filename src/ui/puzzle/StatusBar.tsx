@@ -6,13 +6,30 @@ interface Props {
   session: Session;
   dispatch: (a: Action) => void;
   onSubmit: () => void;
+  /** Progress line while a submission runs, e.g. "Test 07/21 OK"; null otherwise. */
+  submitting: string | null;
+  onCancel: () => void;
 }
 
-export function StatusBar({ session: s, dispatch, onSubmit }: Props) {
+export function StatusBar({ session: s, dispatch, onSubmit, submitting, onCancel }: Props) {
   const m = current(s);
   const n = s.program.instructions.length;
   const halted = m.status === 'halted';
   const pc = m.pc >= n ? 'END' : lineNumber(m.pc);
+  if (submitting !== null) {
+    return (
+      <div className="status-bar rule">
+        <span className="pre" role="status">
+          {`Running without debugger   ${submitting}`}
+        </span>
+        <div className="row">
+          <Button variant="inverse" onClick={onCancel}>
+            [Cancel]
+          </Button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="status-bar rule">
       <span className="pre" role="status">

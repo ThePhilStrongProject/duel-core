@@ -1,33 +1,81 @@
-import { useEffect, useMemo, useReducer } from 'react';
-import { type Program, generatePuzzle } from '../../core/index.ts';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { type Metrics, type Program, disassemble, generatePuzzle } from '../../core/index.ts';
 import { Button } from '../components/Button.tsx';
 import { Header } from '../components/Header.tsx';
-import { formatCycles, ticketLine } from '../format.ts';
+import { describeFailure, formatCycles, lineNumber, ticketLine } from '../format.ts';
 import { MachinePane } from '../puzzle/MachinePane.tsx';
 import { Palette } from '../puzzle/Palette.tsx';
 import { ProgramPane } from '../puzzle/ProgramPane.tsx';
 import { StatusBar } from '../puzzle/StatusBar.tsx';
 import { TapesPane } from '../puzzle/TapesPane.tsx';
 import { createSession, reduce } from '../puzzle/session.ts';
+import { SubmissionRunner } from '../runner.ts';
 import type { PuzzleRef } from '../screens.ts';
 import { type RunSpeed, STEPS_PER_SECOND } from '../settings.ts';
 
 interface Props {
   puzzle: PuzzleRef;
+  initialProgram: Program;
   speed: RunSpeed;
   onLevels: () => void;
   onSettings: () => void;
+  /** Called whenever the program changes, so leaving and coming back keeps it. */
+  onDraft: (program: Program) => void;
+  onPass: (metrics: Metrics, programText: string) => void;
+  onFail: () => void;
 }
-
-const EMPTY: Program = { instructions: [], labels: {} };
 
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
 }
 
-export function PuzzleScreen({ puzzle: ref, speed, onLevels, onSettings }: Props) {
+const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
+
+export function PuzzleScreen({ puzzle: ref, initialProgram, speed, onLevels, onSettings, onDraft, onPass, onFail }: Props) {
   const puzzle = useMemo(() => generatePuzzle(ref), [ref]);
-  const [s, dispatch] = useReducer(reduce, undefined, () => createSession(EMPTY, puzzle.example));
+  const tests = useMemo(() => [puzzle.example, ...puzzle.hidden], [puzzle]);
+  const [s, dispatch] = useReducer(reduce, undefined, () => createSession(initialProgram, puzzle.example));
+  const [submitting, setSubmitting] = useState<string | null>(null);
+  const runner = useRef<SubmissionRunner | null>(null);
+
+  useEffect(() => {
+    const r = new SubmissionRunner();
+    runner.current = r;
+    return () => r.dispose();
+  }, []);
+
+  useEffect(() => {
+    onDraft(s.program);
+  }, [s.program, onDraft]);
+
+  const submit = async () => {
+    const r = runner.current;
+    if (r === null || s.program.instructions.length === 0) return;
+    const program = s.program;
+    dispatch({ type: 'pause' });
+    setSubmitting(`Test 00/${lineNumber(tests.length - 1)}`);
+    try {
+      const { result, metrics } = await r.submit(program, tests, {
+        onProgress: (p) => setSubmitting(`Test ${lineNumber(p.index)}/${p.total} ${p.pass ? 'OK' : 'Fail'}`),
+      });
+      if (result.pass && metrics) {
+        onPass(metrics, disassemble(program));
+        return;
+      }
+      if (!result.pass) {
+        const test = tests[result.testIndex] ?? puzzle.example;
+        const n = `${lineNumber(result.testIndex)}/${tests.length}`;
+        dispatch({ type: 'submitFailed', test, notice: `Failed test ${n}: ${describeFailure(result.failure)}` });
+        onFail();
+      }
+    } catch (e) {
+      if (!isAbort(e)) {
+        dispatch({ type: 'submitFailed', test: puzzle.example, notice: 'Submission error: try again' });
+      }
+    } finally {
+      setSubmitting(null);
+    }
+  };
 
   // RUN: one step per tick at the chosen speed.
   useEffect(() => {
@@ -39,7 +87,7 @@ export function PuzzleScreen({ puzzle: ref, speed, onLevels, onSettings }: Props
   // Optional keyboard shortcuts. Never required: every action has a button.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (submitting !== null || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       const n = s.program.instructions.length;
       switch (e.key) {
         case 's':
@@ -67,7 +115,7 @@ export function PuzzleScreen({ puzzle: ref, speed, onLevels, onSettings }: Props
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [s.running, s.selected, s.program.instructions.length]);
+  }, [submitting, s.running, s.selected, s.program.instructions.length]);
 
   return (
     <>
@@ -84,13 +132,22 @@ export function PuzzleScreen({ puzzle: ref, speed, onLevels, onSettings }: Props
         <span>{ticketLine(puzzle.ticket, puzzle.spec)}</span>
         <span className="spacer">Par: {formatCycles(puzzle.par.cycles)}</span>
       </div>
-      <div className="panes">
-        <ProgramPane session={s} dispatch={dispatch} />
-        <MachinePane session={s} />
-        <TapesPane session={s} />
-      </div>
-      <Palette session={s} dispatch={dispatch} />
-      <StatusBar session={s} dispatch={dispatch} onSubmit={() => undefined} />
+      {/* A disabled fieldset disables every control inside while a submission runs. */}
+      <fieldset className="contents" disabled={submitting !== null}>
+        <div className="panes">
+          <ProgramPane session={s} dispatch={dispatch} />
+          <MachinePane session={s} />
+          <TapesPane session={s} />
+        </div>
+        <Palette session={s} dispatch={dispatch} />
+      </fieldset>
+      <StatusBar
+        session={s}
+        dispatch={dispatch}
+        onSubmit={() => void submit()}
+        submitting={submitting}
+        onCancel={() => runner.current?.cancel()}
+      />
     </>
   );
 }
