@@ -90,6 +90,7 @@ export function App() {
         <PuzzleScreen
           key={`${screen.puzzle.level}|${screen.puzzle.campaignSeed}`}
           puzzle={screen.puzzle}
+          speed={settings.speed}
           onLevels={toLevels}
           onSettings={toSettings}
         />
