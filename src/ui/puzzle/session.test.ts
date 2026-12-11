@@ -307,3 +307,48 @@ describe('text view', () => {
   });
 });
 
+describe('source fields always reach the registers', () => {
+  /** Click a field until it shows `want`, closing number entry with Cancel. Fails after 20 clicks. */
+  function clickUntil(s: Session, line: number, slot: number, want: string): Session {
+    for (let i = 0; i < 20; i++) {
+      if (text(s).split('\n')[line]?.includes(want)) return s;
+      s = reduce(s, { type: 'cycleOperand', line, slot });
+      if (s.entry) s = reduce(s, { type: 'entryCancel' });
+    }
+    throw new Error(`never reached ${want}: ${text(s)}`);
+  }
+
+  it('SUB starts at a number, and clicking alone reaches SUB A, B', () => {
+    let s = apply(createSession(EMPTY, TEST), insert('SUB'));
+    expect(text(s)).toBe('SUB A, 1\n');
+    s = clickUntil(s, 0, 1, 'SUB A, B');
+    expect(text(s)).toBe('SUB A, B\n');
+  });
+
+  it('after number entry closes, the next click on that field wraps to A', () => {
+    let s = apply(createSession(EMPTY, TEST), insert('MOV'));
+    s = apply(s, { type: 'openEntry', line: 0, slot: 1 }, { type: 'entryText', text: '-1' }, { type: 'entryConfirm' });
+    s = reduce(s, { type: 'cycleOperand', line: 0, slot: 1 });
+    expect(s.entry).toBeNull();
+    expect(text(s)).toBe('MOV A, A\n');
+  });
+
+  it('the number box can set a register directly', () => {
+    let s = apply(createSession(EMPTY, TEST), insert('SUB'), { type: 'openEntry', line: 0, slot: 1 });
+    s = reduce(s, { type: 'entryRegister', reg: 'B' });
+    expect(s.entry).toBeNull();
+    expect(text(s)).toBe('SUB A, B\n');
+  });
+});
+
+describe('opening notice', () => {
+  it('a session can start with a notice, shown until the machine moves or the program changes', () => {
+    let s = createSession(doubler().program, TEST, 'Loaded your best program');
+    expect(statusText(s)).toBe('Loaded your best program');
+    s = reduce(s, { type: 'select', line: 0 });
+    expect(statusText(s)).toBe('Loaded your best program');
+    s = reduce(s, { type: 'delete' });
+    expect(statusText(s)).toBe('Paused');
+  });
+});
+

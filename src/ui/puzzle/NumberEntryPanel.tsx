@@ -38,6 +38,19 @@ export function NumberEntryPanel({ entry, dispatch }: { entry: NumberEntry; disp
         ))}
       </div>
       <div className="row">
+        <span>Or use</span>
+        {(['A', 'B'] as const).map((reg) => (
+          <Button
+            key={reg}
+            variant="key"
+            aria-label={`Use register ${reg}`}
+            onClick={() => dispatch({ type: 'entryRegister', reg })}
+          >
+            {reg}
+          </Button>
+        ))}
+      </div>
+      <div className="row">
         <Button variant="inverse" disabled={!valid} onClick={() => dispatch({ type: 'entryConfirm' })}>
           OK
         </Button>
