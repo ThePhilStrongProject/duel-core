@@ -67,6 +67,7 @@ function readSettings(v: unknown): Settings {
   return {
     effects: typeof v.effects === 'boolean' ? v.effects : DEFAULT_SETTINGS.effects,
     speed: (RUN_SPEEDS as readonly unknown[]).includes(v.speed) ? (v.speed as RunSpeed) : DEFAULT_SETTINGS.speed,
+    sound: typeof v.sound === 'boolean' ? v.sound : DEFAULT_SETTINGS.sound,
   };
 }
 

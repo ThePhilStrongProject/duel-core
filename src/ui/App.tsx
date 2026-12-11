@@ -134,6 +134,7 @@ export function App() {
           puzzle={screen.puzzle}
           initialProgram={screen.program}
           speed={settings.speed}
+          soundOn={settings.sound}
           onLevels={toLevels}
           onSettings={toSettings}
           onDraft={(program) => {

@@ -35,7 +35,7 @@ describe('storage', () => {
   it('round-trips progress and settings', () => {
     const s = memory();
     const progress = recordFailure(recordPass(EMPTY_PROGRESS, 1, metrics, 'L1: IN A\n    JMP L1\n'), 2);
-    const settings = { effects: false, speed: 'turbo' as const };
+    const settings = { effects: false, speed: 'turbo' as const, sound: true };
     expect(save(s, { progress, settings })).toBe(true);
     expect(load(s)).toEqual({ progress, settings });
   });
@@ -60,7 +60,7 @@ describe('storage', () => {
       STORAGE_KEY,
       JSON.stringify({
         version: 1,
-        settings: { effects: false, speed: 'warp' },
+        settings: { effects: false, speed: 'warp', sound: 'loud' },
         progress: {
           levels: {
             1: { passed: true, best: metrics, bestProgram: 'IN A\n', failedSubmissions: 1 },
@@ -72,7 +72,7 @@ describe('storage', () => {
       }),
     );
     expect(load(s)).toEqual({
-      settings: { effects: false, speed: 'normal' },
+      settings: { effects: false, speed: 'normal', sound: false },
       progress: {
         levels: {
           1: { passed: true, best: metrics, bestProgram: 'IN A\n', failedSubmissions: 1 },
