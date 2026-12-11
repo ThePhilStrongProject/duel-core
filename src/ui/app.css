@@ -438,3 +438,39 @@ h1.inverse {
 .spacer-bottom {
   margin-top: auto;
 }
+
+/* ---- Editor ------------------------------------------------------------- */
+
+.line-handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+.program-line--dragging {
+  opacity: 0.5;
+}
+
+.program-line--drop-above {
+  box-shadow: inset 0 2px 0 var(--fg);
+}
+
+.program-line--drop-below {
+  box-shadow: inset 0 -2px 0 var(--fg);
+}
+
+.number-entry {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--font-size) * 0.25);
+  padding-top: calc(var(--font-size) * 0.25);
+  border-top: 2px solid var(--line);
+}
+
+.number-field {
+  width: 9ch;
+}
+
+.btn--ready {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
