@@ -1,7 +1,7 @@
 import { type PointerEvent, useRef, useState } from 'react';
-import type { Operand } from '../../core/isa.ts';
 import { Button } from '../components/Button.tsx';
 import { lineNumber } from '../format.ts';
+import { type HelpTarget, describeInstruction, describeTarget, fieldText } from './describe.ts';
 import { NumberEntryPanel } from './NumberEntryPanel.tsx';
 import { type Action, type Session, current } from './session.ts';
 
@@ -9,17 +9,9 @@ interface Props {
   session: Session;
   dispatch: (a: Action) => void;
   onTextView: () => void;
-}
-
-function fieldText(a: Operand, length: number): string {
-  switch (a.kind) {
-    case 'reg':
-      return a.reg;
-    case 'imm':
-      return String(a.value);
-    case 'target':
-      return a.index === length ? 'END' : `@${lineNumber(a.index)}`;
-  }
+  /** Explanation of what the pointer or focus is on, if anything. */
+  help: HelpTarget;
+  onHelp: (target: HelpTarget) => void;
 }
 
 const DRAG_THRESHOLD = 8;
@@ -33,7 +25,7 @@ interface Drag {
 }
 
 /** The editor: click to select, click fields to change them, drag a line to move it. */
-export function ProgramPane({ session: s, dispatch, onTextView }: Props) {
+export function ProgramPane({ session: s, dispatch, onTextView, help, onHelp }: Props) {
   const m = current(s);
   const n = s.program.instructions.length;
   const rows = useRef<(HTMLDivElement | null)[]>([]);
@@ -99,6 +91,10 @@ export function ProgramPane({ session: s, dispatch, onTextView }: Props) {
                 rows.current[i] = el;
               }}
               className={classes.join(' ')}
+              onPointerEnter={() => onHelp({ kind: 'line', index: i })}
+              onPointerLeave={() => onHelp(null)}
+              onFocus={() => onHelp({ kind: 'line', index: i })}
+              onBlur={() => onHelp(null)}
             >
               <Button
                 variant="token"
@@ -145,9 +141,14 @@ export function ProgramPane({ session: s, dispatch, onTextView }: Props) {
       {s.entry ? (
         <NumberEntryPanel entry={s.entry} dispatch={dispatch} />
       ) : (
-        <p className="muted hint">
-          Select a line, then click a key below to insert after it. Click a [field] to change it. Click . for a
-          breakpoint. Drag a line to move it.
+        <p className="hint" aria-live="polite">
+          {describeTarget(s.program, help) ??
+            (s.selected === null ? null : describeInstruction(s.program, s.selected)) ?? (
+              <span className="muted">
+                Select a line, then click a key below to insert after it. Click a [field] to change it. Click . for a
+                breakpoint. Drag a line to move it. Point at anything to see what it does.
+              </span>
+            )}
         </p>
       )}
     </section>

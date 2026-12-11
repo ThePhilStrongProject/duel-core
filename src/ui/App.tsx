@@ -11,6 +11,7 @@ import { type PuzzleRef, SCREEN_NAMES, type Screen, isCampaign, puzzleKey } from
 import type { Settings } from './settings.ts';
 import { browserStorage, load, save } from './storage.ts';
 import { usePrefersReducedMotion } from './useReducedMotion.ts';
+import { formatCycles } from './format.ts';
 
 const BOOT_KEY = 'duelcore.booted';
 
@@ -46,7 +47,7 @@ function devScreen(): Screen | null {
     case 'levels':
       return { name: 'levels' };
     case 'puzzle':
-      return { name: 'puzzle', puzzle, program: EMPTY_PROGRAM };
+      return { name: 'puzzle', puzzle, program: EMPTY_PROGRAM, notice: null };
     case 'settings':
       return { name: 'settings', back: { name: 'levels' } };
     default: {
@@ -88,16 +89,21 @@ export function App() {
   const toLevels = () => setScreen({ name: 'levels' });
   const toSettings = () => setScreen({ name: 'settings', back: screen });
 
-  /** The draft from this session, else the saved best program, else empty. */
-  const startingProgram = (ref: PuzzleRef): Program => {
+  /** The draft from this session, else the saved best program (with a notice saying so), else empty. */
+  const startingProgram = (ref: PuzzleRef): { program: Program; notice: string | null } => {
     const draft = drafts[puzzleKey(ref)];
-    if (draft) return draft;
-    const best = isCampaign(ref) ? progress.levels[ref.level]?.bestProgram : null;
-    if (best) {
-      const r = assemble(best);
-      if ('program' in r) return r.program;
+    if (draft) return { program: draft, notice: null };
+    const saved = isCampaign(ref) ? progress.levels[ref.level] : undefined;
+    if (saved?.bestProgram && saved.best) {
+      const r = assemble(saved.bestProgram);
+      if ('program' in r) {
+        return {
+          program: r.program,
+          notice: `Loaded your best program (${formatCycles(saved.best.cycles)} cycles)`,
+        };
+      }
     }
-    return EMPTY_PROGRAM;
+    return { program: EMPTY_PROGRAM, notice: null };
   };
 
   const passed = (ref: PuzzleRef, metrics: Metrics, programText: string) => {
@@ -116,7 +122,7 @@ export function App() {
     return () => openPuzzle({ ...ref, level });
   };
 
-  const openPuzzle = (ref: PuzzleRef) => setScreen({ name: 'puzzle', puzzle: ref, program: startingProgram(ref) });
+  const openPuzzle = (ref: PuzzleRef) => setScreen({ name: 'puzzle', puzzle: ref, ...startingProgram(ref) });
 
   return (
     <Crt>
@@ -133,6 +139,7 @@ export function App() {
           key={puzzleKey(screen.puzzle)}
           puzzle={screen.puzzle}
           initialProgram={screen.program}
+          openingNotice={screen.notice}
           speed={settings.speed}
           soundOn={settings.sound}
           onLevels={toLevels}

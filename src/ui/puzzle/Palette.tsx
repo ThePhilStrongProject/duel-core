@@ -1,12 +1,19 @@
 import { OPS, OP_SPEC } from '../../core/isa.ts';
 import { Button } from '../components/Button.tsx';
+import type { HelpTarget } from './describe.ts';
 import type { Action, Session } from './session.ts';
 
 const TIER = 0;
 const LOCKED_OPS = 'CMP rev 1 · LOAD rev 2';
 
 /** One key per unlocked instruction, then the locked ones in muted text, then line actions. */
-export function Palette({ session: s, dispatch }: { session: Session; dispatch: (a: Action) => void }) {
+interface Props {
+  session: Session;
+  dispatch: (a: Action) => void;
+  onHelp: (target: HelpTarget) => void;
+}
+
+export function Palette({ session: s, dispatch, onHelp }: Props) {
   const sel = s.selected;
   const n = s.program.instructions.length;
   return (
@@ -18,6 +25,10 @@ export function Palette({ session: s, dispatch }: { session: Session; dispatch: 
           variant="key"
           aria-label={`Insert ${op} ${sel === null ? 'at the end' : `after line ${sel + 1}`}`}
           onClick={() => dispatch({ type: 'insert', op })}
+          onPointerEnter={() => onHelp({ kind: 'op', op })}
+          onPointerLeave={() => onHelp(null)}
+          onFocus={() => onHelp({ kind: 'op', op })}
+          onBlur={() => onHelp(null)}
         >
           {op}
         </Button>
