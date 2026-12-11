@@ -72,7 +72,7 @@ Work through the milestones in order. Each ends with `pnpm typecheck && pnpm tes
 - Text view (stretch).
 - PWA: manifest and offline caching (`vite-plugin-pwa`).
 - Accessibility pass: every control is a real button, has a visible focus state, and meets contrast. Click targets at least 44 px.
-- Deploy as a static site.
+- Deploy as a static site, as a private preview only (see "Decisions made" below).
 
 **Done when:** the game installs as a PWA, works offline, and a new player can finish level 1 without instructions.
 
@@ -84,3 +84,7 @@ Multiplayer, accounts, backend, replays, tiers 1 and above, other eras' themes, 
 
 - Hosting target for the static site.
 - Repository name and licence.
+
+## Decisions made
+
+- **No public release with a single-player mode** (owner, 2026-12-11). Duel Core is a multiplayer game. Phase 1's single-player mode is a development stage: Phase 2 multiplayer replaces it. Phase 1 builds may be deployed only as a private preview, and the first public release waits for multiplayer.
