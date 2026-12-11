@@ -4,9 +4,11 @@ import { Crt } from './components/Crt.tsx';
 import { EMPTY_PROGRESS, type Progress, isBetter, levelStatus, recordFailure, recordPass } from './progress.ts';
 import { BootScreen } from './screens/BootScreen.tsx';
 import { LevelListScreen } from './screens/LevelListScreen.tsx';
+import { MenuScreen } from './screens/MenuScreen.tsx';
 import { PuzzleScreen } from './screens/PuzzleScreen.tsx';
 import { ResultScreen } from './screens/ResultScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
+import { TierIntroScreen } from './screens/TierIntroScreen.tsx';
 import { type PuzzleRef, SCREEN_NAMES, type Screen, isCampaign, puzzleKey } from './screens.ts';
 import type { Settings } from './settings.ts';
 import { browserStorage, load, save } from './storage.ts';
@@ -44,6 +46,10 @@ function devScreen(): Screen | null {
   switch (name) {
     case 'boot':
       return { name: 'boot' };
+    case 'menu':
+      return { name: 'menu' };
+    case 'intro':
+      return { name: 'intro' };
     case 'levels':
       return { name: 'levels' };
     case 'puzzle':
@@ -66,7 +72,7 @@ function devScreen(): Screen | null {
 export function App() {
   const [storage] = useState(browserStorage);
   const [saved] = useState(() => load(storage));
-  const [screen, setScreen] = useState<Screen>(() => devScreen() ?? (bootSeen() ? { name: 'levels' } : { name: 'boot' }));
+  const [screen, setScreen] = useState<Screen>(() => devScreen() ?? (bootSeen() ? { name: 'menu' } : { name: 'boot' }));
   const [settings, setSettings] = useState<Settings>(saved.settings);
   const [progress, setProgress] = useState<Progress>(saved.progress);
   /** The program last on screen for each puzzle this session, so leaving and retrying keeps it. */
@@ -83,10 +89,15 @@ export function App() {
 
   const finishBoot = useCallback(() => {
     markBootSeen();
-    setScreen({ name: 'levels' });
+    setScreen({ name: 'menu' });
   }, []);
 
   const toLevels = () => setScreen({ name: 'levels' });
+  const toMenu = () => setScreen({ name: 'menu' });
+  const resetProgress = () => {
+    setDrafts({});
+    setProgress(EMPTY_PROGRESS);
+  };
   const toSettings = () => setScreen({ name: 'settings', back: screen });
 
   /** The draft from this session, else the saved best program (with a notice saying so), else empty. */
@@ -126,16 +137,22 @@ export function App() {
 
   // The BIOS start-up comes before the terminal is on, so it fills the whole window.
   if (screen.name === 'boot') return <BootScreen onDone={finishBoot} reducedMotion={reducedMotion} />;
+  if (screen.name === 'menu') {
+    return (
+      <MenuScreen
+        settings={settings}
+        onChange={setSettings}
+        reducedMotion={reducedMotion}
+        onResetProgress={resetProgress}
+        onSinglePlayer={() => setScreen({ name: 'intro' })}
+      />
+    );
+  }
 
   return (
     <Crt>
-      {screen.name === 'levels' ? (
-        <LevelListScreen
-          progress={progress}
-          onPlay={openPuzzle}
-          onSettings={toSettings}
-        />
-      ) : null}
+      {screen.name === 'intro' ? <TierIntroScreen onContinue={toLevels} onBack={toMenu} /> : null}
+      {screen.name === 'levels' ? <LevelListScreen progress={progress} onPlay={openPuzzle} onMenu={toMenu} /> : null}
       {screen.name === 'puzzle' ? (
         <PuzzleScreen
           key={puzzleKey(screen.puzzle)}
@@ -169,10 +186,7 @@ export function App() {
           settings={settings}
           onChange={setSettings}
           reducedMotion={reducedMotion}
-          onResetProgress={() => {
-            setDrafts({});
-            setProgress(EMPTY_PROGRESS);
-          }}
+          onResetProgress={resetProgress}
           onBack={() => setScreen(screen.back)}
         />
       ) : null}
