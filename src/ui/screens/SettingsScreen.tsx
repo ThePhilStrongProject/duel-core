@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../components/Button.tsx';
 import { Header } from '../components/Header.tsx';
 import { type Settings, STEPS_PER_SECOND, nextSpeed } from '../settings.ts';
+import { sound } from '../sound.ts';
 
 interface Props {
   settings: Settings;
@@ -43,6 +44,22 @@ export function SettingsScreen({ settings, onChange, reducedMotion, onResetProgr
               [{settings.speed}]
             </Button>
             <span className="muted">{STEPS_PER_SECOND[settings.speed]} steps a second when you press run.</span>
+          </div>
+
+          <span>Sound</span>
+          <div className="row">
+            <Button
+              variant="token"
+              aria-pressed={settings.sound}
+              onClick={() => {
+                const on = !settings.sound;
+                onChange({ ...settings, sound: on });
+                if (on) sound.play('pass');
+              }}
+            >
+              [{settings.sound ? 'On' : 'Off'}]
+            </Button>
+            <span className="muted">Relay click per step, beep on failure, chime on pass.</span>
           </div>
 
           <span>Progress</span>

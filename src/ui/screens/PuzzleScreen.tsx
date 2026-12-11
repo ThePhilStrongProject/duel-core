@@ -8,15 +8,18 @@ import { Palette } from '../puzzle/Palette.tsx';
 import { ProgramPane } from '../puzzle/ProgramPane.tsx';
 import { StatusBar } from '../puzzle/StatusBar.tsx';
 import { TapesPane } from '../puzzle/TapesPane.tsx';
-import { createSession, reduce } from '../puzzle/session.ts';
+import { TextPane } from '../puzzle/TextPane.tsx';
+import { createSession, current, reduce } from '../puzzle/session.ts';
 import { SubmissionRunner } from '../runner.ts';
 import type { PuzzleRef } from '../screens.ts';
 import { type RunSpeed, STEPS_PER_SECOND } from '../settings.ts';
+import { sound } from '../sound.ts';
 
 interface Props {
   puzzle: PuzzleRef;
   initialProgram: Program;
   speed: RunSpeed;
+  soundOn: boolean;
   onLevels: () => void;
   onSettings: () => void;
   /** Called whenever the program changes, so leaving and coming back keeps it. */
@@ -31,12 +34,20 @@ function isTyping(target: EventTarget | null): boolean {
 
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
-export function PuzzleScreen({ puzzle: ref, initialProgram, speed, onLevels, onSettings, onDraft, onPass, onFail }: Props) {
+export function PuzzleScreen({ puzzle: ref, initialProgram, speed, soundOn, onLevels, onSettings, onDraft, onPass, onFail }: Props) {
   const puzzle = useMemo(() => generatePuzzle(ref), [ref]);
   const tests = useMemo(() => [puzzle.example, ...puzzle.hidden], [puzzle]);
   const [s, dispatch] = useReducer(reduce, undefined, () => createSession(initialProgram, puzzle.example));
   const [submitting, setSubmitting] = useState<string | null>(null);
   const runner = useRef<SubmissionRunner | null>(null);
+  /** Text being edited in the text view, or null for the mouse editor. */
+  const [textView, setTextView] = useState<string | null>(null);
+  const cycles = current(s).cycles;
+
+  // A relay click for every cycle the debugger executes.
+  useEffect(() => {
+    if (soundOn && cycles > 0) sound.play('step');
+  }, [soundOn, cycles]);
 
   useEffect(() => {
     const r = new SubmissionRunner();
@@ -59,6 +70,7 @@ export function PuzzleScreen({ puzzle: ref, initialProgram, speed, onLevels, onS
         onProgress: (p) => setSubmitting(`Test ${lineNumber(p.index)}/${p.total} ${p.pass ? 'OK' : 'Fail'}`),
       });
       if (result.pass && metrics) {
+        if (soundOn) sound.play('pass');
         onPass(metrics, disassemble(program));
         return;
       }
@@ -66,6 +78,7 @@ export function PuzzleScreen({ puzzle: ref, initialProgram, speed, onLevels, onS
         const test = tests[result.testIndex] ?? puzzle.example;
         const n = `${lineNumber(result.testIndex)}/${tests.length}`;
         dispatch({ type: 'submitFailed', test, notice: `Failed test ${n}: ${describeFailure(result.failure)}` });
+        if (soundOn) sound.play('fail');
         onFail();
       }
     } catch (e) {
@@ -135,11 +148,23 @@ export function PuzzleScreen({ puzzle: ref, initialProgram, speed, onLevels, onS
       {/* A disabled fieldset disables every control inside while a submission runs. */}
       <fieldset className="contents" disabled={submitting !== null}>
         <div className="panes">
-          <ProgramPane session={s} dispatch={dispatch} />
+          {textView === null ? (
+            <ProgramPane session={s} dispatch={dispatch} onTextView={() => setTextView(disassemble(s.program))} />
+          ) : (
+            <TextPane
+              initialText={textView}
+              onApply={(program) => {
+                dispatch({ type: 'setProgram', program });
+                setTextView(null);
+              }}
+            />
+          )}
           <MachinePane session={s} />
           <TapesPane session={s} />
         </div>
-        <Palette session={s} dispatch={dispatch} />
+        <fieldset className="contents" disabled={textView !== null}>
+          <Palette session={s} dispatch={dispatch} />
+        </fieldset>
       </fieldset>
       <StatusBar
         session={s}

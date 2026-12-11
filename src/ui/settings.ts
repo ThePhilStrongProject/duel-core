@@ -16,9 +16,11 @@ export interface Settings {
   /** Scanlines, vignette and flicker. Always off under prefers-reduced-motion. */
   effects: boolean;
   speed: RunSpeed;
+  /** Relay click, failure beep and pass chime. Off by default (docs/UI.md). */
+  sound: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { effects: true, speed: 'normal' };
+export const DEFAULT_SETTINGS: Settings = { effects: true, speed: 'normal', sound: false };
 
 export function nextSpeed(speed: RunSpeed): RunSpeed {
   return RUN_SPEEDS[(RUN_SPEEDS.indexOf(speed) + 1) % RUN_SPEEDS.length] as RunSpeed;

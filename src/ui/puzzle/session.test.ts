@@ -295,3 +295,15 @@ describe('failed submission', () => {
   });
 });
 
+describe('text view', () => {
+  it('replacing the program resets the machine, keeps breakpoints that still exist, and clears selection', () => {
+    let s = apply(doubler(), { type: 'toggleBreakpoint', line: 1 }, { type: 'toggleBreakpoint', line: 3 }, { type: 'step' });
+    const short: Program = { instructions: doubler().program.instructions.slice(0, 2), labels: {} };
+    s = reduce(s, { type: 'setProgram', program: short });
+    expect(s.program).toEqual(short);
+    expect(s.breakpoints).toEqual([1]);
+    expect(s.selected).toBeNull();
+    expect(current(s).cycles).toBe(0);
+  });
+});
+

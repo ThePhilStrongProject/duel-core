@@ -487,3 +487,30 @@ h1.inverse {
   padding: 0;
   min-width: 0;
 }
+
+/* ---- Text view ---------------------------------------------------------- */
+
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.program-text {
+  flex: 1;
+  min-height: 0;
+  padding: calc(var(--font-size) * 0.3);
+  resize: none;
+  line-height: 1.2;
+  white-space: pre;
+  overflow: auto;
+  /* Shown as typed: labels are case-sensitive (docs/ISA.md), so upper-casing would hide differences. */
+  text-transform: none;
+}
+
+.text-errors ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

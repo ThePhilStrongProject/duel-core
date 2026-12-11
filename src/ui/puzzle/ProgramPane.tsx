@@ -8,6 +8,7 @@ import { type Action, type Session, current } from './session.ts';
 interface Props {
   session: Session;
   dispatch: (a: Action) => void;
+  onTextView: () => void;
 }
 
 function fieldText(a: Operand, length: number): string {
@@ -32,7 +33,7 @@ interface Drag {
 }
 
 /** The editor: click to select, click fields to change them, drag a line to move it. */
-export function ProgramPane({ session: s, dispatch }: Props) {
+export function ProgramPane({ session: s, dispatch, onTextView }: Props) {
   const m = current(s);
   const n = s.program.instructions.length;
   const rows = useRef<(HTMLDivElement | null)[]>([]);
@@ -75,7 +76,10 @@ export function ProgramPane({ session: s, dispatch }: Props) {
 
   return (
     <section className="pane pane--program" aria-label="Program">
-      <h2 className="inverse">Program.asm</h2>
+      <div className="pane-head">
+        <h2 className="inverse">Program.asm</h2>
+        <Button onClick={onTextView}>[Text]</Button>
+      </div>
       <div className="program-lines" role="list">
         {n === 0 ? <p className="muted">Empty. Click a key below to add an instruction.</p> : null}
         {s.program.instructions.map((ins, i) => {

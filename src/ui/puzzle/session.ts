@@ -57,6 +57,7 @@ export type Action =
   | { type: 'tick' }
   | { type: 'reset' }
   | { type: 'loadExample'; test: { input: number[]; expected: number[] } }
+  | { type: 'setProgram'; program: Program }
   | { type: 'submitFailed'; test: { input: number[]; expected: number[] }; notice: string };
 
 export function createSession(program: Program, test: { input: number[]; expected: number[] }): Session {
@@ -271,6 +272,11 @@ export function reduce(s: Session, a: Action): Session {
         history: [initialMachine(a.test.input)],
         running: false,
       };
+
+    case 'setProgram': {
+      const len = a.program.instructions.length;
+      return edited(s, a.program, null, s.breakpoints.filter((b) => b < len));
+    }
 
     case 'submitFailed':
       return { ...reduce(s, { type: 'loadExample', test: a.test }), entry: null, notice: a.notice };
