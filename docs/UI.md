@@ -31,7 +31,7 @@ Hover and focus on any clickable element: inverse video (background `--fg`, text
 
 ## Screens
 
-1. **Boot:** about 2 seconds of boot text (`DUEL CORE SYS REV 0` ... memory check ... `READY`), then the level list. Any click skips it. Shown once per session.
+1. **Boot:** a 2000s PC BIOS self test in the IBM VGA 8x16 font, on black, outside the terminal (about 3 seconds). Then `Duel Core` lifts out of the processor line and grows to fill the screen, turning the theme's text colour, holds for 2 seconds and fades to the level list. A click during the self test jumps to the grow; a click after that goes straight to the level list. With reduced motion the lines appear at once and the title appears full size without growing. Shown once per session. The font is credited on the Settings screen (CC BY-SA 4.0).
 2. **Level list:** the 9 tier 0 levels as terminal lines: number, title, best cycles vs par, status (`LOCKED`, `OPEN`, `PASSED`). Levels unlock in order. The certification level is marked. Also a `FREE PLAY` line that asks for a seed (click-to-type field, plus a `RANDOM` button).
 3. **Puzzle:** see below. Matches `docs/reference/rev0-terminal-mockup.dc.html`.
 4. **Result:** after a passing submission. Shows cycles, size, and cost, each with par and ratio. A `CERTIFIED` stamp on the certification level. Buttons: `RETRY FOR A BETTER SCORE`, `NEXT LEVEL`, `LEVEL LIST`.
