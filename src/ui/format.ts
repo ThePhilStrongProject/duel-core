@@ -1,3 +1,5 @@
+import type { Failure } from '../core/score.ts';
+
 /** Display formatting (docs/ISA.md "Scoring"). Text is upper-cased by CSS, not here. */
 
 /** Mean cycles to 1 decimal place. */
@@ -18,4 +20,19 @@ export function lineNumber(index: number): string {
 
 export function ticketLine(ticket: string, spec: string): string {
   return `Ticket ${ticket}: ${spec}`;
+}
+
+
+/** One-line reason a run failed, e.g. "output 2 should be 6, got 5". */
+export function describeFailure(f: Failure): string {
+  switch (f.kind) {
+    case 'wrong-value':
+      return `output ${f.index + 1} should be ${f.expected}, got ${f.actual}`;
+    case 'missing-output':
+      return `expected ${f.expectedCount} outputs, got ${f.actualCount}`;
+    case 'extra-output':
+      return `expected ${f.expectedCount} outputs, got ${f.actualCount}`;
+    case 'timeout':
+      return 'did not halt within 100,000 cycles';
+  }
 }
