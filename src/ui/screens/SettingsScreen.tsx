@@ -17,7 +17,7 @@ export function SettingsScreen({ settings, onChange, reducedMotion, onResetProgr
 
   return (
     <>
-      <Header right={<span>Single player</span>} />
+      <Header />
       <h2 className="inverse">Settings</h2>
       <div className="scroll">
         <div className="settings-grid">

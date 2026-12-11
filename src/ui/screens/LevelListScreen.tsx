@@ -24,7 +24,7 @@ export function LevelListScreen({ progress, onPlay, onSettings }: Props) {
 
   return (
     <>
-      <Header right={<span>Single player</span>} />
+      <Header />
       <p>Select a ticket. Each level opens when the one before it passes.</p>
       <div className="scroll">
         <div className="level-list" role="list">

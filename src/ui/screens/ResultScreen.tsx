@@ -27,7 +27,7 @@ export function ResultScreen({ puzzle: ref, metrics, onRetry, onNext, onLevels }
 
   return (
     <>
-      <Header right={<span>Single player</span>} />
+      <Header />
       <p>
         Ticket {puzzle.ticket}: {puzzle.title}
       </p>
