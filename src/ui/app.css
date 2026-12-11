@@ -278,32 +278,175 @@ h1.inverse {
   padding-top: calc(var(--font-size) * 0.33);
 }
 
-/* ---- Boot --------------------------------------------------------------- */
+/* ---- Boot (BIOS) --------------------------------------------------------- */
 
-.boot {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: calc(var(--font-size) * 0.2);
+/*
+ * The start-up screen is a PC BIOS, not the terminal, so it has its own fixed
+ * VGA palette and font. Only the grown title takes the active theme's colour,
+ * handing over to whichever era comes next.
+ */
+@font-face {
+  font-family: 'IBM VGA 8x16';
+  src: url('./fonts/Web437_IBM_VGA_8x16.woff') format('woff');
+  font-display: block;
+}
+
+.bios {
+  --bios-bg: #000;
+  --bios-fg: #aaa;
+  --bios-bright: #fff;
+  --bios-cyan: #5ff;
+  --bios-yellow: #ff5;
+  /* 80 columns across the screen (32 px at 1280 wide), smaller on short screens. */
+  --bios-size: min(2.5vw, 4.4vh);
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
   padding: 0;
   border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+  overflow: hidden;
+  background: var(--bios-bg);
+  color: var(--bios-fg);
+  font-family: 'IBM VGA 8x16', monospace;
+  font-size: var(--bios-size);
+  line-height: 1;
   text-align: left;
-  text-shadow: inherit;
-  text-transform: inherit;
+  text-transform: none;
+  -webkit-font-smoothing: none;
   cursor: pointer;
 }
 
-.boot:focus-visible {
-  outline: 2px solid var(--fg);
+.bios:focus-visible {
+  outline: 2px solid var(--bios-bright);
+  outline-offset: -4px;
 }
 
-.cursor::after {
-  content: '_';
+.bios-post {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.25em 1.75em;
+  transition: opacity 900ms ease;
+}
+
+.bios[data-phase='grow'] .bios-post,
+.bios[data-phase='fade'] .bios-post {
+  opacity: 0.12;
+}
+
+.bios-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.bios-col,
+.bios-row {
+  display: flex;
+}
+
+.bios-col {
+  flex-direction: column;
+}
+
+.bios-row {
+  white-space: pre;
+}
+
+.bios-label {
+  flex: none;
+  width: 14em;
+}
+
+.bios-gap {
+  height: 1em;
+  flex: none;
+}
+
+.bios-fill {
+  flex: 1;
+}
+
+.bios-small {
+  font-size: 0.5em;
+}
+
+.bios-bright,
+.bios-badge-bright {
+  color: var(--bios-bright);
+  fill: var(--bios-bright);
+}
+
+.bios-cyan {
+  color: var(--bios-cyan);
+}
+
+.bios-yellow {
+  color: var(--bios-yellow);
+}
+
+.bios-badge {
+  flex: none;
+  width: 6.25em;
+  height: 3.25em;
+  color: var(--bios-cyan);
+  fill: var(--bios-cyan);
+  font-family: inherit;
+}
+
+.bios-badge-dim {
+  fill: var(--bios-fg);
+}
+
+.bios-cursor {
+  animation: bios-blink 1s steps(1) infinite;
+}
+
+@keyframes bios-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.bios-title {
+  position: absolute;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--bios-bright);
+  font-size: var(--bios-size);
+}
+
+.bios[data-phase='grow'] .bios-title,
+.bios[data-phase='fade'] .bios-title {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: min(17.5vw, 40vh);
+  color: var(--fg);
+  text-shadow: var(--glow);
+  transition:
+    left 1.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    top 1.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    font-size 1.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    color 1.4s ease,
+    opacity 300ms ease;
+}
+
+.bios[data-phase='fade'] .bios-title {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bios-cursor {
+    animation: none;
+  }
+
+  .bios-post,
+  .bios[data-phase] .bios-title {
+    transition: none;
+  }
 }
 
 /* ---- Level list --------------------------------------------------------- */

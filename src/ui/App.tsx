@@ -124,9 +124,11 @@ export function App() {
 
   const openPuzzle = (ref: PuzzleRef) => setScreen({ name: 'puzzle', puzzle: ref, ...startingProgram(ref) });
 
+  // The BIOS start-up comes before the terminal is on, so it fills the whole window.
+  if (screen.name === 'boot') return <BootScreen onDone={finishBoot} reducedMotion={reducedMotion} />;
+
   return (
     <Crt>
-      {screen.name === 'boot' ? <BootScreen onDone={finishBoot} reducedMotion={reducedMotion} /> : null}
       {screen.name === 'levels' ? (
         <LevelListScreen
           progress={progress}

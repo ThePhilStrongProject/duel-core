@@ -100,6 +100,12 @@ export function SettingsScreen({ settings, onChange, reducedMotion, onResetProgr
               </>
             )}
           </div>
+
+          <span>Credits</span>
+          <span className="muted">
+            Start-up font: IBM VGA 8x16 from The Ultimate Oldschool PC Font Pack by VileR (int10h.org), licensed CC
+            BY-SA 4.0.
+          </span>
         </div>
       </div>
       <div className="row rule">
