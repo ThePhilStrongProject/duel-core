@@ -10,12 +10,13 @@ import type { PuzzleRef } from '../screens.ts';
 interface Props {
   progress: Progress;
   onPlay: (ref: PuzzleRef) => void;
-  onSettings: () => void;
+  /** Back to the setup menu, where the settings are. */
+  onMenu: () => void;
 }
 
 const STATUS_TEXT = { locked: 'Locked', open: 'Open', passed: 'Passed' } as const;
 
-export function LevelListScreen({ progress, onPlay, onSettings }: Props) {
+export function LevelListScreen({ progress, onPlay, onMenu }: Props) {
   const campaign = useMemo(() => LEVELS.map((d) => generatePuzzle({ level: d.level })), []);
   const unlocked = unlockedLevels(progress, LEVELS.length);
   const [seed, setSeed] = useState('');
@@ -83,7 +84,7 @@ export function LevelListScreen({ progress, onPlay, onSettings }: Props) {
           Start
         </Button>
         <span className="spacer" />
-        <Button onClick={onSettings}>[Settings]</Button>
+        <Button onClick={onMenu}>[Menu]</Button>
       </div>
     </>
   );

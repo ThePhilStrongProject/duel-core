@@ -291,14 +291,20 @@ h1.inverse {
   font-display: block;
 }
 
-.bios {
+.bios,
+.setup {
   --bios-bg: #000;
+  --bios-blue: #00a;
+  --bios-red: #a00;
   --bios-fg: #aaa;
   --bios-bright: #fff;
   --bios-cyan: #5ff;
   --bios-yellow: #ff5;
   /* 80 columns across the screen (32 px at 1280 wide), smaller on short screens. */
   --bios-size: min(2.5vw, 4.4vh);
+}
+
+.bios {
   position: fixed;
   inset: 0;
   display: block;
@@ -446,6 +452,313 @@ h1.inverse {
   .bios-post,
   .bios[data-phase] .bios-title {
     transition: none;
+  }
+}
+
+/* ---- Setup menu (BIOS) -------------------------------------------------- */
+
+.setup {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375em;
+  padding: 0.5em 1em;
+  background: var(--bios-blue);
+  color: var(--bios-bright);
+  font-family: 'IBM VGA 8x16', monospace;
+  font-size: var(--bios-size);
+  line-height: 1;
+  text-transform: none;
+  -webkit-font-smoothing: none;
+}
+
+.setup-title {
+  margin: 0;
+  font: inherit;
+  text-align: center;
+}
+
+.setup-copy {
+  margin-top: -0.125em;
+  color: var(--bios-fg);
+  font-size: 0.5em;
+  text-align: center;
+}
+
+.setup-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 0.1875em double var(--bios-fg);
+}
+
+.setup-col {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5em 0;
+}
+
+.setup-col--left {
+  border-right: 3px solid var(--bios-fg);
+}
+
+.setup-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  width: 100%;
+  min-height: max(var(--target), 1.375em);
+  padding: 0 0.5em;
+  border: 0;
+  background: transparent;
+  color: var(--bios-yellow);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.setup-item--off {
+  color: var(--bios-fg);
+}
+
+.setup-item--on {
+  background: var(--bios-red);
+  color: var(--bios-bright);
+}
+
+.setup-item:focus-visible,
+.setup-dialog button:focus-visible {
+  outline: 2px dashed var(--bios-bright);
+  outline-offset: -4px;
+}
+
+.setup-label {
+  flex: 1;
+}
+
+.setup-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  padding: 0.25em 0.5em;
+  border: 0.1875em double var(--bios-fg);
+}
+
+.setup-keys {
+  display: flex;
+  justify-content: space-between;
+}
+
+.setup-help {
+  min-height: 2em;
+  margin: 0;
+  padding-top: 0.25em;
+  border-top: 3px solid var(--bios-fg);
+  font: inherit;
+}
+
+.setup-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.setup-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.75em 1.25em;
+  border: 0.1875em double var(--bios-bright);
+  background: var(--bios-red);
+  box-shadow: 0.5em 0.5em 0 var(--bios-bg);
+}
+
+.setup-dialog-buttons {
+  display: flex;
+  gap: 1em;
+}
+
+.setup-dialog button {
+  min-width: 3.75em;
+  min-height: max(var(--target), 1.375em);
+  border: 3px solid var(--bios-bright);
+  background: transparent;
+  color: var(--bios-bright);
+  font: inherit;
+  cursor: pointer;
+}
+
+.setup-dialog button:hover,
+.setup-dialog button:focus-visible {
+  background: var(--bios-bright);
+  color: var(--bios-red);
+}
+
+/* ---- Hardware intro ----------------------------------------------------- */
+
+.intro {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: calc(var(--font-size) * 1.6);
+}
+
+.intro-figure {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--font-size) * 0.4);
+  min-height: 0;
+  margin: 0;
+}
+
+.intro-drawing {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border: 2px solid var(--line);
+}
+
+.intro-ops {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85em;
+}
+
+.intro-ops li {
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.intro-text {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--font-size) * 0.6);
+  min-height: 0;
+  overflow: auto;
+}
+
+.intro-title {
+  font-size: 2.6em;
+  line-height: 1;
+}
+
+.intro-spec {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  gap: 2px calc(var(--font-size) * 0.6);
+  margin: 0;
+  padding: calc(var(--font-size) * 0.3) 0;
+  border-top: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+}
+
+.intro-spec dd {
+  margin: 0;
+}
+
+/* The wireframe: dark-filled faces hide what is behind them. */
+.wireframe {
+  width: 100%;
+  height: 100%;
+}
+
+.wireframe polygon.b {
+  fill: var(--fg-inverse);
+  stroke: var(--fg);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.wireframe .d * {
+  fill: var(--fg-inverse);
+  stroke: var(--fg);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.wireframe .d .dim,
+.wireframe .d .key {
+  stroke: var(--muted);
+}
+
+.wireframe .d .txt {
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.wireframe .d .cursor {
+  fill: var(--fg);
+  stroke: none;
+  animation: wire-blink 1s steps(1) infinite;
+}
+
+.wireframe .d text {
+  fill: var(--fg);
+  stroke: none;
+  font-family: var(--font);
+}
+
+.wireframe .d .lamp.on {
+  fill: var(--fg);
+  filter: drop-shadow(0 0 3px var(--fg));
+  animation: wire-lamp 1.6s steps(1) infinite;
+}
+
+.wireframe .floor line {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.wireframe .draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: wire-draw 1.6s ease-out forwards;
+}
+
+.wireframe .d {
+  animation: wire-in 0.8s ease-out 1.2s both;
+}
+
+@keyframes wire-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wire-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes wire-lamp {
+  50% {
+    fill: var(--fg-inverse);
+    filter: none;
+  }
+}
+
+@keyframes wire-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wireframe .draw {
+    stroke-dashoffset: 0;
   }
 }
 

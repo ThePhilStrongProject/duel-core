@@ -16,9 +16,11 @@ export const puzzleKey = (ref: PuzzleRef) => `${ref.level}|${ref.campaignSeed}`;
 
 export type Screen =
   | { name: 'boot' }
+  | { name: 'menu' }
+  | { name: 'intro' }
   | { name: 'levels' }
   | { name: 'puzzle'; puzzle: PuzzleRef; program: Program; notice: string | null }
   | { name: 'result'; puzzle: PuzzleRef; metrics: Metrics; newBest: boolean }
   | { name: 'settings'; back: Screen };
 
-export const SCREEN_NAMES = ['boot', 'levels', 'puzzle', 'result', 'settings'] as const;
+export const SCREEN_NAMES = ['boot', 'menu', 'intro', 'levels', 'puzzle', 'result', 'settings'] as const;
