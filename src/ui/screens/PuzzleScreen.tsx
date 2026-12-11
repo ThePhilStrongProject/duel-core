@@ -9,6 +9,7 @@ import { ProgramPane } from '../puzzle/ProgramPane.tsx';
 import { StatusBar } from '../puzzle/StatusBar.tsx';
 import { TapesPane } from '../puzzle/TapesPane.tsx';
 import { TextPane } from '../puzzle/TextPane.tsx';
+import type { HelpTarget } from '../puzzle/describe.ts';
 import { createSession, current, reduce } from '../puzzle/session.ts';
 import { SubmissionRunner } from '../runner.ts';
 import type { PuzzleRef } from '../screens.ts';
@@ -18,6 +19,8 @@ import { sound } from '../sound.ts';
 interface Props {
   puzzle: PuzzleRef;
   initialProgram: Program;
+  /** Shown in the status bar when the puzzle opens, e.g. that a saved program was loaded. */
+  openingNotice: string | null;
   speed: RunSpeed;
   soundOn: boolean;
   onLevels: () => void;
@@ -34,14 +37,16 @@ function isTyping(target: EventTarget | null): boolean {
 
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
-export function PuzzleScreen({ puzzle: ref, initialProgram, speed, soundOn, onLevels, onSettings, onDraft, onPass, onFail }: Props) {
+export function PuzzleScreen({ puzzle: ref, initialProgram, openingNotice, speed, soundOn, onLevels, onSettings, onDraft, onPass, onFail }: Props) {
   const puzzle = useMemo(() => generatePuzzle(ref), [ref]);
   const tests = useMemo(() => [puzzle.example, ...puzzle.hidden], [puzzle]);
-  const [s, dispatch] = useReducer(reduce, undefined, () => createSession(initialProgram, puzzle.example));
+  const [s, dispatch] = useReducer(reduce, undefined, () => createSession(initialProgram, puzzle.example, openingNotice));
   const [submitting, setSubmitting] = useState<string | null>(null);
   const runner = useRef<SubmissionRunner | null>(null);
   /** Text being edited in the text view, or null for the mouse editor. */
   const [textView, setTextView] = useState<string | null>(null);
+  /** The instruction or key under the pointer, explained in the help line. */
+  const [help, setHelp] = useState<HelpTarget>(null);
   const cycles = current(s).cycles;
 
   // A relay click for every cycle the debugger executes.
@@ -149,7 +154,13 @@ export function PuzzleScreen({ puzzle: ref, initialProgram, speed, soundOn, onLe
       <fieldset className="contents" disabled={submitting !== null}>
         <div className="panes">
           {textView === null ? (
-            <ProgramPane session={s} dispatch={dispatch} onTextView={() => setTextView(disassemble(s.program))} />
+            <ProgramPane
+              session={s}
+              dispatch={dispatch}
+              onTextView={() => setTextView(disassemble(s.program))}
+              help={help}
+              onHelp={setHelp}
+            />
           ) : (
             <TextPane
               initialText={textView}
@@ -163,7 +174,7 @@ export function PuzzleScreen({ puzzle: ref, initialProgram, speed, soundOn, onLe
           <TapesPane session={s} />
         </div>
         <fieldset className="contents" disabled={textView !== null}>
-          <Palette session={s} dispatch={dispatch} />
+          <Palette session={s} dispatch={dispatch} onHelp={setHelp} />
         </fieldset>
       </fieldset>
       <StatusBar
