@@ -813,7 +813,7 @@ h1.inverse {
 }
 
 .pane--tapes {
-  width: calc(var(--font-size) * 10);
+  width: calc(var(--font-size) * 10.5);
   flex-shrink: 0;
 }
 
@@ -836,6 +836,29 @@ h1.inverse {
 .hint {
   font-size: 0.85em;
   line-height: 1.2;
+}
+
+.tapes {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: calc(var(--font-size) * 0.3);
+}
+
+.tape {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 calc(var(--font-size) * 0.15);
+  border: 2px solid var(--line);
+}
+
+.tape:last-child {
+  flex: 1;
+}
+
+.tape-head {
+  border-bottom: 2px solid var(--line);
 }
 
 .tape-rows {

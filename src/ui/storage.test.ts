@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_PROGRESS, recordFailure, recordPass } from './progress.ts';
 import { DEFAULT_SETTINGS } from './settings.ts';
 import { STORAGE_KEY, type StorageLike, load, save } from './storage.ts';
+import { GENERATOR_VERSION } from '../core/generator/version.ts';
 
 function memory(): StorageLike & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -54,12 +55,35 @@ describe('storage', () => {
     }
   });
 
+  it('progress from an older generator version keeps passes but drops best scores', () => {
+    const s = memory();
+    s.data.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        settings: { effects: false, speed: 'fast', sound: true },
+        progress: { levels: { 1: { passed: true, best: metrics, bestProgram: 'IN A\n', failedSubmissions: 2 } } },
+      }),
+    );
+    expect(load(s)).toEqual({
+      settings: { effects: false, speed: 'fast', sound: true },
+      progress: { levels: { 1: { passed: true, best: null, bestProgram: null, failedSubmissions: 2 } } },
+    });
+  });
+
+  it('saves record the generator version', () => {
+    const s = memory();
+    save(s, { progress: EMPTY_PROGRESS, settings: DEFAULT_SETTINGS });
+    expect(JSON.parse(s.data.get(STORAGE_KEY) ?? '{}').generatorVersion).toBe(GENERATOR_VERSION);
+  });
+
   it('keeps the good parts of partly bad data', () => {
     const s = memory();
     s.data.set(
       STORAGE_KEY,
       JSON.stringify({
         version: 1,
+        generatorVersion: GENERATOR_VERSION,
         settings: { effects: false, speed: 'warp', sound: 'loud' },
         progress: {
           levels: {

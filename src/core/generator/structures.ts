@@ -135,7 +135,7 @@ function pairs(op: 'ADD' | 'SUB', title: string, rule: string): StructureDef {
 const SKIP_ZEROS: StructureDef = {
   template: (maps) =>
     ['loop: IN A', 'JZ A, loop', ...emitMaps(maps, 'A', 'B'), 'OUT A', 'JMP loop'].join('\n'),
-  spec: (maps) => `Ignore zeros. ${withMaps('Output every other value', maps)}`,
+  spec: (maps) => `Zeros produce no output. ${withMaps('Output each non-zero value', maps)}`,
   title: () => 'SKIP THE ZEROS',
   item: (rng, maps) => {
     // About 30% zeros.

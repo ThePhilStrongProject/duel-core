@@ -245,21 +245,12 @@ describe('debugger', () => {
 describe('done-when: level 1 from an empty program, with clicks only', () => {
   it('solves the campaign level 1 puzzle and passes its example', () => {
     const puzzle = generatePuzzle({ level: 1 });
-    expect(puzzle.recipe.maps[0]).toEqual({ kind: 'add', k: 8 });
+    expect(puzzle.recipe.maps).toEqual([{ kind: 'double' }]);
     let s = createSession(EMPTY, puzzle.example);
-    // Palette: IN, ADD, OUT, JMP (JMP defaults to line 1).
+    // Palette: IN, ADD, OUT, JMP. ADD defaults to ADD A, A, which doubles A;
+    // JMP defaults to line 1.
     s = apply(s, insert('IN'), insert('ADD'), insert('OUT'), insert('JMP'));
-    // ADD A, [A] -> click the source field until number entry opens, then +10 -1 -1.
-    while (s.entry === null) s = reduce(s, { type: 'cycleOperand', line: 1, slot: 1 });
-    s = apply(
-      s,
-      { type: 'entryText', text: '0' },
-      { type: 'entryAdjust', delta: 10 },
-      { type: 'entryAdjust', delta: -1 },
-      { type: 'entryAdjust', delta: -1 },
-      { type: 'entryConfirm' },
-    );
-    expect(text(s)).toBe('L1: IN A\n    ADD A, 8\n    OUT A\n    JMP L1\n');
+    expect(text(s)).toBe('L1: IN A\n    ADD A, A\n    OUT A\n    JMP L1\n');
     s = reduce(s, { type: 'run' });
     while (s.running) s = reduce(s, { type: 'tick' });
     expect(current(s).output).toEqual(puzzle.example.expected);

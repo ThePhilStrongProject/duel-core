@@ -5,6 +5,7 @@
  */
 import type { Metrics } from '../core/score.ts';
 import { LEVELS } from '../core/index.ts';
+import { GENERATOR_VERSION } from '../core/generator/version.ts';
 import { EMPTY_PROGRESS, type LevelProgress, type Progress } from './progress.ts';
 import { DEFAULT_SETTINGS, RUN_SPEEDS, type RunSpeed, type Settings } from './settings.ts';
 
@@ -50,6 +51,17 @@ function readLevel(v: unknown): LevelProgress | null {
   };
 }
 
+/**
+ * Progress saved under an older generator version: the puzzles have since been
+ * rerolled, so best scores and programs belong to puzzles that no longer exist.
+ * Passed levels stay passed, so nothing already unlocked is lost.
+ */
+function forOtherPuzzles(progress: Progress): Progress {
+  const levels: Record<number, LevelProgress> = {};
+  for (const [level, l] of Object.entries(progress.levels)) levels[Number(level)] = { ...l, best: null, bestProgram: null };
+  return { levels };
+}
+
 function readProgress(v: unknown): Progress {
   if (!isObject(v) || !isObject(v.levels)) return EMPTY_PROGRESS;
   const levels: Record<number, LevelProgress> = {};
@@ -78,7 +90,13 @@ export function load(storage: StorageLike | null): Saved {
     if (raw == null) return defaults;
     const data: unknown = JSON.parse(raw);
     if (!isObject(data) || data.version !== VERSION) return defaults;
-    return { progress: readProgress(data.progress), settings: readSettings(data.settings) };
+    // Saves from before the generator version was recorded are version 1.
+    const generatorVersion = data.generatorVersion ?? 1;
+    const progress = readProgress(data.progress);
+    return {
+      progress: generatorVersion === GENERATOR_VERSION ? progress : forOtherPuzzles(progress),
+      settings: readSettings(data.settings),
+    };
   } catch {
     return defaults;
   }
@@ -88,7 +106,7 @@ export function load(storage: StorageLike | null): Saved {
 export function save(storage: StorageLike | null, saved: Saved): boolean {
   if (storage === null) return false;
   try {
-    storage.setItem(STORAGE_KEY, JSON.stringify({ version: VERSION, ...saved }));
+    storage.setItem(STORAGE_KEY, JSON.stringify({ version: VERSION, generatorVersion: GENERATOR_VERSION, ...saved }));
     return true;
   } catch {
     return false;

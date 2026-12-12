@@ -4,10 +4,11 @@ The generator builds each puzzle from a **structure** (how input becomes output)
 
 ## Determinism
 
-- `GENERATOR_VERSION = 1` in `src/core/generator/version.ts`.
+- `GENERATOR_VERSION = 2` in `src/core/generator/version.ts`.
 - RNG: `sfc32` seeded by hashing a seed string with `cyrb128`. Integer-only API: `nextU32()`, `int(lo, hi)` (inclusive, rejection sampling, no floats), `pick(array)`, `shuffle(array)`.
 - Seed string for a level: `` `${GENERATOR_VERSION}|t${tier}|l${level}|${campaignSeed}` ``. The default `campaignSeed` is `"campaign"`. Free play uses any other string.
 - Same seed string → deep-equal puzzle, always. Golden tests snapshot the puzzles for a fixed list of seeds; changing them requires bumping `GENERATOR_VERSION`.
+- Version history: 1 was the first release. 2 reworded the SKIP_ZEROS spec, because "every other value" could be read as "every second value". Because the version is part of every seed string, version 2 also rerolls every puzzle.
 
 ## Value limits
 
@@ -65,7 +66,7 @@ loop: IN  A
       OUT A
       JMP loop
 ```
-Spec: "Ignore zeros. Output every other value {maps}." Items are values in `[-B, B]`, with about 30% zeros.
+Spec: "Zeros produce no output. Output each non-zero value {maps}." Items are values in `[-B, B]`, with about 30% zeros.
 
 ### RUNNING_TOTAL (no maps)
 

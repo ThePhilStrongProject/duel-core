@@ -307,7 +307,7 @@ describe('generatePuzzle', () => {
     ],
     [
       { structure: 'SKIP_ZEROS', maps: [{ kind: 'negate' }] },
-      'Ignore zeros. Output every other value negated.',
+      'Zeros produce no output. Output each non-zero value negated.',
       'SKIP THE ZEROS',
     ],
     [{ structure: 'RUNNING_TOTAL', maps: [] }, 'Output the running total.', 'RUNNING TOTAL'],

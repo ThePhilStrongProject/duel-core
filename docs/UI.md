@@ -48,7 +48,7 @@ Top to bottom inside the screen:
 3. **Three panes:**
    - **Program** (about 410 px): the editor.
    - **Machine** (flexible): text-art block diagram of IN, A, B, ALU, and OUT, with the clock, as in the mockup. The data path used by the current instruction is drawn with `=====>`, other paths with `----->`. The ALU shows the current operation. Locked hardware is listed in muted text (`MEMORY: LOCKED UNTIL REV 2`).
-   - **Tapes** (about 240 px): columns `IN`, `OUT`, `WANT`. Consumed inputs are marked. Each output shows `OK` or `!!` against the expected value, and the first mismatch is highlighted.
+   - **Tapes** (about 250 px): two boxes side by side. `IN` is its own list, read in order. `OUT` and `WANT` share the second box and are compared line by line, and a note under the boxes says so. They are separate boxes because many puzzles give more or fewer outputs than inputs, so IN must not look paired with them. Consumed inputs are marked. Each output shows `OK` or `!!` against the expected value, and the first mismatch is highlighted.
 4. **Instruction palette:** one key per unlocked instruction, then muted text for locked ones, then `MOVE ^`, `MOVE V`, `DELETE`.
 5. **Status bar:** `CYCLE`, `PC`, `SIZE`, status text, then `[STEP]`, `[STEP BACK]`, `[RUN]`/`[PAUSE]`, `[RESET]`, and `[RUN WITHOUT DEBUGGER]` in inverse video.
 
@@ -80,4 +80,4 @@ Soft relay click per step, a low beep on failure, a short chime on pass. Use Web
 
 ## Persistence
 
-`localStorage` key `duelcore.v1`: per level best cycles, size, cost, the best program, failed-submission count, and passed flag; settings. Wrap every read and write in try/catch and fall back to in-memory state.
+`localStorage` key `duelcore.v1`: per level best cycles, size, cost, the best program, failed-submission count, and passed flag; settings; and the `GENERATOR_VERSION` the progress was saved under. When that version differs from the current one, the puzzles have been rerolled: passed levels stay passed, but best scores and best programs are dropped. Wrap every read and write in try/catch and fall back to in-memory state.
