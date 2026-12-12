@@ -79,7 +79,7 @@ export function InviteScreen({ token, onAccepted, onSignIn, onMenu }: Props) {
       <Header />
       <div className="scroll">{body}</div>
       <p className="muted" role="status">
-        {note ?? ' '}
+        {note ?? '\u00a0'}
       </p>
       <div className="row rule">
         {action}

@@ -50,3 +50,14 @@ export function formatPoints(halves: number): string {
   const whole = Math.floor(halves / 2);
   return halves % 2 === 0 ? String(whole) : whole === 0 ? '½' : `${whole}½`;
 }
+
+/** The headline for a finished match, from this player's side. */
+export function matchVerdict(
+  result: { winner: 'you' | 'rival' | 'draw'; resigned: 'you' | 'rival' | null },
+  rival: string,
+): string {
+  const who = result.winner === 'you' ? 'You win the match' : result.winner === 'rival' ? `${rival} wins the match` : 'The match is drawn';
+  if (result.resigned === 'you') return `${who}: you resigned`;
+  if (result.resigned === 'rival') return `${who}: ${rival} resigned`;
+  return who;
+}

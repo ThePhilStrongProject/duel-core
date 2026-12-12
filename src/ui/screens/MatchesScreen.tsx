@@ -16,6 +16,7 @@ interface Props {
 export const POLL_MS = 10_000;
 
 const STATE_TEXT = { invited: 'Waiting', active: 'Active', finished: 'Finished' } as const;
+const RESULT_TEXT = { won: 'Won', lost: 'Lost', draw: 'Draw' } as const;
 
 /**
  * The player's matches, newest first. A new match makes a one-time invite
@@ -135,7 +136,7 @@ export function MatchesScreen({ onMenu, onOpen, onSignedOut }: Props) {
                 >
                   <span className="col-num">{lineNumber(i)}</span>
                   <span className="col-title">{m.opponent ? `vs ${m.opponent}` : 'Invite open: no rival yet'}</span>
-                  <span className="col-status">{STATE_TEXT[m.state]}</span>
+                  <span className="col-status">{m.result ? RESULT_TEXT[m.result] : STATE_TEXT[m.state]}</span>
                 </Button>
               </div>
             ))}
@@ -144,7 +145,7 @@ export function MatchesScreen({ onMenu, onOpen, onSignedOut }: Props) {
       </div>
 
       <p className="muted" role="status">
-        {note ?? ' '}
+        {note ?? '\u00a0'}
       </p>
       <div className="row rule">
         <Button variant="key" disabled={busy} onClick={newMatch}>

@@ -61,8 +61,10 @@ export interface MatchView {
   levels: LevelView[];
   /** Points from revealed levels, in halves (integers). */
   score: { you: number; rival: number };
-  /** Your next level to play, or null once you have locked in every level. */
+  /** Your next level to play, or null once you have locked in every level (or the match is over). */
   next: { tier: number; level: number } | null;
+  /** Set once the match is finished. */
+  result: { winner: 'you' | 'rival' | 'draw'; resigned: 'you' | 'rival' | null } | null;
 }
 
 interface SubmissionRow {
@@ -120,7 +122,8 @@ export function matchView(db: Database, matchId: string, me: string): MatchView 
   });
 
   const score = matchScore(results);
-  const next = levels.find((l) => !l.you.locked);
+  const next = row.state === 'active' ? levels.find((l) => !l.you.locked) : undefined;
+  const side = (user: string | null) => (user === null ? null : user === me ? ('you' as const) : ('rival' as const));
   return {
     id: row.id,
     state: row.state,
@@ -130,7 +133,15 @@ export function matchView(db: Database, matchId: string, me: string): MatchView 
     levels,
     score: { you: score.aHalfPoints, rival: score.bHalfPoints },
     next: next ? { tier: next.tier, level: next.level } : null,
+    result:
+      row.state === 'finished' ? { winner: side(row.winner) ?? 'draw', resigned: side(row.resigned_by) } : null,
   };
+}
+
+function rivalOf(db: Database, matchId: string, me: string): string | null {
+  const row = getMatchRow(db, matchId);
+  if (!row) return null;
+  return row.created_by === me ? row.opponent : row.created_by;
 }
 
 export type Verification =
@@ -202,12 +213,32 @@ export function registerPlay(app: Hono, db: Database): void {
       return c.json({ error: 'already_locked' }, 409);
     }
 
-    // When both players have locked in every level, the match is over.
+    // When both players have locked in every level, the match is over: the higher score wins.
     const after = matchView(db, id, me.id) as MatchView;
     if (after.levels.every((l) => l.you.locked && l.rival.locked)) {
-      db.prepare("UPDATE matches SET state = 'finished', finished_at = ? WHERE id = ? AND state = 'active'").run(Date.now(), id);
+      const rivalId = rivalOf(db, id, me.id);
+      const winner = after.score.you > after.score.rival ? me.id : after.score.you < after.score.rival ? rivalId : null;
+      db.prepare("UPDATE matches SET state = 'finished', finished_at = ?, winner = ? WHERE id = ? AND state = 'active'").run(
+        Date.now(),
+        winner,
+        id,
+      );
       return c.json(matchView(db, id, me.id));
     }
     return c.json(after);
+  });
+
+  /** Resigning ends an active match at once, and the rival wins. */
+  app.post('/api/matches/:id/resign', (c) => {
+    const me = requireUser(c, db);
+    if (me instanceof Response) return me;
+    const id = c.req.param('id');
+    const view = matchView(db, id, me.id);
+    if (!view) return c.json({ error: 'not_found' }, 404);
+    if (view.state !== 'active') return c.json({ error: 'not_active' }, 409);
+    db.prepare(
+      "UPDATE matches SET state = 'finished', finished_at = ?, winner = ?, resigned_by = ? WHERE id = ? AND state = 'active'",
+    ).run(Date.now(), rivalOf(db, id, me.id), me.id, id);
+    return c.json(matchView(db, id, me.id));
   });
 }
