@@ -37,6 +37,8 @@ export default defineConfig({
         clientsClaim: true,
         // Everything the game needs, including the submission worker and the font files, works offline.
         globPatterns: ['**/*.{js,css,html,png,woff,woff2}'],
+        // Sign-in is a full-page trip through /api/auth/…: the server must answer it, not the cached page.
+        navigateFallbackDenylist: [/\/api\//],
       },
     }),
   ],

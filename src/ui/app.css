@@ -538,6 +538,23 @@ h1.inverse {
   flex: 1;
 }
 
+/* One column, for the network logon. */
+.setup-main--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.setup-main--single .setup-col--left {
+  border-right: 0;
+}
+
+/* A plain line of text among the items: status, not a choice. */
+.setup-line {
+  margin: 0;
+  padding: 0 0.5em;
+  min-height: 1.375em;
+  color: var(--bios-fg);
+}
+
 .setup-foot {
   display: flex;
   flex-direction: column;
