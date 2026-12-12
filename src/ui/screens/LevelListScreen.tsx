@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { LEVELS, generatePuzzle } from '../../core/index.ts';
 import { Button } from '../components/Button.tsx';
 import { Header } from '../components/Header.tsx';
 import { formatCycles, lineNumber } from '../format.ts';
-import { type Progress, levelStatus, unlockedLevels } from '../progress.ts';
-import { randomSeed } from '../randomSeed.ts';
-import type { PuzzleRef } from '../screens.ts';
+import { type Progress, levelStatus } from '../progress.ts';
+import { CAMPAIGN_SEED, type PuzzleRef } from '../screens.ts';
 
 interface Props {
   progress: Progress;
@@ -18,10 +17,6 @@ const STATUS_TEXT = { locked: 'Locked', open: 'Open', passed: 'Passed' } as cons
 
 export function LevelListScreen({ progress, onPlay, onMenu }: Props) {
   const campaign = useMemo(() => LEVELS.map((d) => generatePuzzle({ level: d.level })), []);
-  const unlocked = unlockedLevels(progress, LEVELS.length);
-  const [seed, setSeed] = useState('');
-  const [freeLevel, setFreeLevel] = useState(unlocked[unlocked.length - 1] ?? 1);
-  const cycleFreeLevel = () => setFreeLevel(unlocked[(unlocked.indexOf(freeLevel) + 1) % unlocked.length] ?? 1);
 
   return (
     <>
@@ -39,7 +34,7 @@ export function LevelListScreen({ progress, onPlay, onMenu }: Props) {
                   variant="row"
                   className="level-row"
                   disabled={status === 'locked'}
-                  onClick={() => onPlay({ level: p.level, campaignSeed: 'campaign' })}
+                  onClick={() => onPlay({ level: p.level, campaignSeed: CAMPAIGN_SEED })}
                 >
                   <span className="col-num">{lineNumber(p.level - 1)}</span>
                   <span className="col-title">
@@ -57,32 +52,6 @@ export function LevelListScreen({ progress, onPlay, onMenu }: Props) {
         </div>
       </div>
       <div className="row rule">
-        <span>Free play</span>
-        <label className="row">
-          <span>Seed</span>
-          <input
-            className="field seed-field"
-            value={seed}
-            maxLength={32}
-            spellCheck={false}
-            autoComplete="off"
-            placeholder="type or roll"
-            onChange={(e) => setSeed(e.target.value)}
-          />
-        </label>
-        <Button variant="key" onClick={() => setSeed(randomSeed())}>
-          Random
-        </Button>
-        <Button variant="token" onClick={cycleFreeLevel} aria-label={`Level ${freeLevel}, click to change`}>
-          Level [{lineNumber(freeLevel - 1)}]
-        </Button>
-        <Button
-          variant="key"
-          disabled={seed.trim() === ''}
-          onClick={() => onPlay({ level: freeLevel, campaignSeed: seed.trim() })}
-        >
-          Start
-        </Button>
         <span className="spacer" />
         <Button onClick={onMenu}>[Menu]</Button>
       </div>
