@@ -4,6 +4,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { type AuthConfig, registerAuth, sameOriginWrites } from './auth.ts';
 import type { Database } from './db.ts';
+import { registerMatches } from './matches.ts';
 
 export interface AppOptions {
   db: Database;
@@ -30,6 +31,7 @@ export function createApp({ db, distDir, auth = NO_AUTH }: AppOptions): Hono {
 
   app.use('/api/*', sameOriginWrites(auth.publicUrl));
   registerAuth(app, db, auth);
+  registerMatches(app, db, auth);
 
   app.all('/api', (c) => c.json({ error: 'not_found' }, 404));
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));

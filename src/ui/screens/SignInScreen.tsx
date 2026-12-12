@@ -15,8 +15,8 @@ const PROVIDER_NAMES: Record<string, string> = { github: 'GitHub', google: 'Goog
 interface Props {
   outcome: SignInOutcome | null;
   onBack: () => void;
-  /** Signed in and ready: on to the player's matches. Null until the matches screen exists (P5). */
-  onMatches: (() => void) | null;
+  /** Signed in and ready: on to the player's matches. */
+  onMatches: () => void;
 }
 
 type Item = string;
@@ -75,7 +75,7 @@ export function SignInScreen({ outcome, onBack, onMatches }: Props) {
         <p className="setup-line">
           Logged on as {player.displayName} ({PROVIDER_NAMES[player.provider] ?? player.provider})
         </p>
-        <button {...itemProps('matches', 'Your matches, and new invitations to send.')} onClick={() => (onMatches ? onMatches() : setNote('Matches: arriving with the next upgrade.'))}>
+        <button {...itemProps('matches', 'Your matches, and new invitations to send.')} onClick={onMatches}>
           <span aria-hidden="true">►</span>
           <span>Matches</span>
         </button>

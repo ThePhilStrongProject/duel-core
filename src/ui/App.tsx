@@ -6,6 +6,8 @@ import { BootScreen } from './screens/BootScreen.tsx';
 import { LevelListScreen } from './screens/LevelListScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
 import { type SignInOutcome, SignInScreen } from './screens/SignInScreen.tsx';
+import { InviteScreen } from './screens/InviteScreen.tsx';
+import { MatchesScreen } from './screens/MatchesScreen.tsx';
 import { PuzzleScreen } from './screens/PuzzleScreen.tsx';
 import { ResultScreen } from './screens/ResultScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
@@ -33,6 +35,46 @@ function markBootSeen(): void {
     sessionStorage.setItem(BOOT_KEY, '1');
   } catch {
     // Storage unavailable: the boot text shows again next load. Harmless.
+  }
+}
+
+const INVITE_KEY = 'duelcore.invite';
+/** Holds the invite when sessionStorage is unavailable. */
+let pendingInviteFallback: string | null = null;
+
+/**
+ * An invite link (`/?invite=…`) is kept for the session, so it survives the
+ * trip to GitHub or Google if the player has to log on before accepting.
+ */
+function takeInviteParam(): void {
+  const q = new URLSearchParams(window.location.search);
+  const token = q.get('invite');
+  if (!token) return;
+  try {
+    sessionStorage.setItem(INVITE_KEY, token);
+  } catch {
+    // Storage unavailable: the invite still opens now, but not after a logon trip.
+    pendingInviteFallback = token;
+  }
+  q.delete('invite');
+  const rest = q.toString();
+  window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+}
+
+function pendingInvite(): string | null {
+  try {
+    return sessionStorage.getItem(INVITE_KEY) ?? pendingInviteFallback;
+  } catch {
+    return pendingInviteFallback;
+  }
+}
+
+function clearPendingInvite(): void {
+  pendingInviteFallback = null;
+  try {
+    sessionStorage.removeItem(INVITE_KEY);
+  } catch {
+    // Nothing kept.
   }
 }
 
@@ -68,6 +110,8 @@ function devScreen(): Screen | null {
       return { name: 'menu' };
     case 'signin':
       return { name: 'signin', outcome: null };
+    case 'matches':
+      return { name: 'matches' };
     case 'intro':
       return { name: 'intro' };
     case 'levels':
@@ -92,7 +136,10 @@ export function App() {
   const [storage] = useState(browserStorage);
   const [saved] = useState(() => load(storage));
   const [screen, setScreen] = useState<Screen>(() => {
+    takeInviteParam();
     const outcome = signInReturn();
+    const invite = pendingInvite();
+    if (invite && outcome !== 'refused' && outcome !== 'error') return { name: 'invite', token: invite };
     if (outcome) return { name: 'signin', outcome };
     return devScreen() ?? (bootSeen() ? { name: 'menu' } : { name: 'boot' });
   });
@@ -130,6 +177,8 @@ export function App() {
     setDrafts({});
     setProgress(EMPTY_PROGRESS);
   };
+  const toMatches = () => setScreen({ name: 'matches' });
+  const toSignIn = () => setScreen({ name: 'signin', outcome: null });
   const toSettings = () => setScreen({ name: 'settings', back: screen });
 
   /** The draft from this session, else the saved best program (with a notice saying so), else empty. */
@@ -182,12 +231,26 @@ export function App() {
     );
   }
   if (screen.name === 'signin') {
-    // The matches list arrives in P5; until then the logon screen is the end of the line.
-    return <SignInScreen outcome={screen.outcome} onBack={toMenu} onMatches={null} />;
+    return <SignInScreen outcome={screen.outcome} onBack={toMenu} onMatches={toMatches} />;
   }
 
   return (
     <Crt>
+      {screen.name === 'matches' ? <MatchesScreen onMenu={toMenu} onOpen={null} onSignedOut={toSignIn} /> : null}
+      {screen.name === 'invite' ? (
+        <InviteScreen
+          token={screen.token}
+          onAccepted={() => {
+            clearPendingInvite();
+            toMatches();
+          }}
+          onSignIn={toSignIn}
+          onMenu={() => {
+            clearPendingInvite();
+            toMenu();
+          }}
+        />
+      ) : null}
       {screen.name === 'intro' ? <TierIntroScreen onContinue={toLevels} onBack={toMenu} /> : null}
       {screen.name === 'levels' ? <LevelListScreen progress={progress} onPlay={openPuzzle} onMenu={toMenu} /> : null}
       {screen.name === 'puzzle' ? (

@@ -22,10 +22,12 @@ export type Screen =
   | { name: 'boot' }
   | { name: 'menu' }
   | { name: 'signin'; outcome: SignInOutcome | null }
+  | { name: 'matches' }
+  | { name: 'invite'; token: string }
   | { name: 'intro' }
   | { name: 'levels' }
   | { name: 'puzzle'; puzzle: PuzzleRef; program: Program; notice: string | null }
   | { name: 'result'; puzzle: PuzzleRef; metrics: Metrics }
   | { name: 'settings'; back: Screen };
 
-export const SCREEN_NAMES = ['boot', 'menu', 'signin', 'intro', 'levels', 'puzzle', 'result', 'settings'] as const;
+export const SCREEN_NAMES = ['boot', 'menu', 'signin', 'matches', 'intro', 'levels', 'puzzle', 'result', 'settings'] as const;
