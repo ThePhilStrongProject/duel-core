@@ -140,7 +140,7 @@ export function PuzzleScreen({ puzzle: ref, initialProgram, openingNotice, speed
       <Header
         right={
           <>
-            <span>Single player</span>
+            <span>Tutorial</span>
             <Button onClick={onLevels}>[Levels]</Button>
             <Button onClick={onSettings}>[Settings]</Button>
           </>

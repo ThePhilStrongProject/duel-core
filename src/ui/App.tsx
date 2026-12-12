@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LEVELS, type Metrics, type Program, assemble, generatePuzzle } from '../core/index.ts';
 import { Crt } from './components/Crt.tsx';
-import { EMPTY_PROGRESS, type Progress, isBetter, levelStatus, recordFailure, recordPass } from './progress.ts';
+import { EMPTY_PROGRESS, type Progress, recordFailure, recordPass } from './progress.ts';
 import { BootScreen } from './screens/BootScreen.tsx';
 import { LevelListScreen } from './screens/LevelListScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
@@ -12,6 +12,7 @@ import { TierIntroScreen } from './screens/TierIntroScreen.tsx';
 import { type PuzzleRef, SCREEN_NAMES, type Screen, isCampaign, puzzleKey } from './screens.ts';
 import type { Settings } from './settings.ts';
 import { browserStorage, load, save } from './storage.ts';
+import { nextTutorialLevel, tutorialStatus } from './tutorial.ts';
 import { usePrefersReducedMotion } from './useReducedMotion.ts';
 import { formatCycles } from './format.ts';
 
@@ -63,7 +64,6 @@ function devScreen(): Screen | null {
         name: 'result',
         puzzle,
         metrics: { cycles: totalCycles / 21, totalCycles, testCount: 21, size: par.size, cost: par.cost + 1 },
-        newBest: true,
       };
     }
   }
@@ -110,7 +110,7 @@ export function App() {
       if ('program' in r) {
         return {
           program: r.program,
-          notice: `Loaded your best program (${formatCycles(saved.best.cycles)} cycles)`,
+          notice: `Loaded your passing program (${formatCycles(saved.best.cycles)} cycles)`,
         };
       }
     }
@@ -118,9 +118,8 @@ export function App() {
   };
 
   const passed = (ref: PuzzleRef, metrics: Metrics, programText: string) => {
-    const newBest = isCampaign(ref) && isBetter(metrics, progress.levels[ref.level]?.best ?? null);
     if (isCampaign(ref)) setProgress((p) => recordPass(p, ref.level, metrics, programText));
-    setScreen({ name: 'result', puzzle: ref, metrics, newBest });
+    setScreen({ name: 'result', puzzle: ref, metrics });
   };
 
   const failed = (ref: PuzzleRef) => {
@@ -128,8 +127,8 @@ export function App() {
   };
 
   const nextLevel = (ref: PuzzleRef): (() => void) | null => {
-    const level = ref.level + 1;
-    if (level > LEVELS.length || levelStatus(progress, level) === 'locked') return null;
+    const level = nextTutorialLevel(ref.level);
+    if (level === null || tutorialStatus(progress, level) === 'locked') return null;
     return () => openPuzzle({ ...ref, level });
   };
 
@@ -144,7 +143,7 @@ export function App() {
         onChange={setSettings}
         reducedMotion={reducedMotion}
         onResetProgress={resetProgress}
-        onSinglePlayer={() => setScreen({ name: 'intro' })}
+        onTutorial={toLevels}
       />
     );
   }
@@ -175,7 +174,6 @@ export function App() {
         <ResultScreen
           puzzle={screen.puzzle}
           metrics={screen.metrics}
-          newBest={screen.newBest}
           onRetry={() => openPuzzle(screen.puzzle)}
           onNext={nextLevel(screen.puzzle)}
           onLevels={toLevels}
