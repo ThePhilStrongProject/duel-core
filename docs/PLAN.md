@@ -62,7 +62,7 @@ Work through the milestones in order. Each ends with `pnpm typecheck && pnpm tes
 
 - `RUN WITHOUT DEBUGGER` flow with progress, failure handling (failing test becomes the example), and the Result screen with par ratios.
 - Level unlocking, best scores, best program, and failure counts saved in `localStorage`.
-- Free play with a seed field and a random seed button.
+- ~~Free play with a seed field and a random seed button.~~ Built, then removed (see "Decisions made").
 
 **Done when:** all 9 campaign levels can be played in order and progress survives a reload.
 
@@ -88,3 +88,4 @@ Multiplayer, accounts, backend, replays, tiers 1 and above, other eras' themes, 
 
 - **No public release with a single-player mode** (owner, 2026-12-11). Duel Core is a multiplayer game. Phase 1's single-player mode is a development stage: Phase 2 multiplayer replaces it. Phase 1 builds may be deployed only as a private preview, and the first public release waits for multiplayer.
 - **Phase 1 preview hosting: GitHub Pages** (owner, 2026-12-11). A Pages site can be opened by anyone with its URL, so the preview is unannounced rather than private: no links, listings or announcements. Deploys run only when started by hand (the `deploy` workflow), never on every push.
+- **No free play** (owner, 2026-12-12). The free play bar on the level list (seed field, `RANDOM`, level picker) is removed. The seeded puzzle code it used stays, because multiplayer needs it: any seed other than `campaign` gives a fresh puzzle that is not saved (`isCampaign`, `PuzzleRef.campaignSeed`), and `src/ui/randomSeed.ts` makes match seeds. These are kept but have no UI in Phase 1.

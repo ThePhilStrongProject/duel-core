@@ -9,7 +9,10 @@ export interface PuzzleRef {
 
 export const CAMPAIGN_SEED = 'campaign';
 
-/** Only campaign puzzles count towards progress; free play is not saved. */
+/**
+ * Only campaign puzzles count towards progress. Any other seed gives a fresh
+ * puzzle that is not saved: free play used this, and multiplayer matches will.
+ */
 export const isCampaign = (ref: PuzzleRef) => ref.campaignSeed === CAMPAIGN_SEED;
 
 export const puzzleKey = (ref: PuzzleRef) => `${ref.level}|${ref.campaignSeed}`;
