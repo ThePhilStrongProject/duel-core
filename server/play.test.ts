@@ -134,5 +134,41 @@ describe('the reveal', () => {
     expect(v.score).toEqual({ you: 8 + 4, rival: 8 });
     expect(v.levels.slice(0, 8).every((l) => l.outcome === 'draw')).toBe(true);
     expect((await lock(alice, 1, reference(1))).status).toBe(409);
+    expect(v.result).toEqual({ winner: 'you', resigned: null });
+    expect((await view(bob)).result).toEqual({ winner: 'rival', resigned: null });
+    const list = async (cookie: string) =>
+      ((await (await s.as(cookie, '/api/matches')).json()) as { matches: MatchSummary[] }).matches[0]?.result;
+    expect(await list(alice)).toBe('won');
+    expect(await list(bob)).toBe('lost');
+  });
+
+  it('a level-for-level tie is a drawn match', async () => {
+    for (const level of levelSequence(0)) {
+      await lock(alice, level, reference(level));
+      await lock(bob, level, reference(level));
+    }
+    expect((await view(alice)).result).toEqual({ winner: 'draw', resigned: null });
+    const summary = ((await (await s.as(bob, '/api/matches')).json()) as { matches: MatchSummary[] }).matches[0];
+    expect(summary?.result).toBe('draw');
+  });
+});
+
+describe('resigning', () => {
+  it('ends the match at once and the rival wins', async () => {
+    await lock(alice, 1, reference(1));
+    const res = await s.as(alice, `/api/matches/${matchId}/resign`, { method: 'POST' });
+    expect(res.status).toBe(200);
+    const v = (await res.json()) as MatchView;
+    expect(v).toMatchObject({ state: 'finished', next: null, result: { winner: 'rival', resigned: 'you' } });
+    expect((await view(bob)).result).toEqual({ winner: 'you', resigned: 'rival' });
+    // Nothing more can be played or resigned.
+    expect((await lock(bob, 1, reference(1))).status).toBe(409);
+    expect((await s.as(bob, `/api/matches/${matchId}/resign`, { method: 'POST' })).status).toBe(409);
+  });
+
+  it('only a player can resign, and only a started match', async () => {
+    expect((await s.as(carol, `/api/matches/${matchId}/resign`, { method: 'POST' })).status).toBe(404);
+    const m = (await (await s.as(alice, '/api/matches', { method: 'POST' })).json()) as MatchSummary;
+    expect((await s.as(alice, `/api/matches/${m.id}/resign`, { method: 'POST' })).status).toBe(409);
   });
 });

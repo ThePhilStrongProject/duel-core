@@ -34,6 +34,7 @@ export type Screen =
   | { name: 'matches' }
   | { name: 'match'; id: string; notice: string | null }
   | { name: 'reveal'; id: string; tier: number; level: number }
+  | { name: 'standings'; id: string }
   | { name: 'invite'; token: string }
   | { name: 'intro'; then: Screen | null }
   | { name: 'levels' }

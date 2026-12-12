@@ -10,6 +10,7 @@ import { InviteScreen } from './screens/InviteScreen.tsx';
 import { MatchesScreen } from './screens/MatchesScreen.tsx';
 import { MatchScreen } from './screens/MatchScreen.tsx';
 import { RevealScreen } from './screens/RevealScreen.tsx';
+import { StandingsScreen } from './screens/StandingsScreen.tsx';
 import { PuzzleScreen } from './screens/PuzzleScreen.tsx';
 import { ResultScreen } from './screens/ResultScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
@@ -292,6 +293,16 @@ export function App() {
           notice={screen.notice}
           onPlay={playMatchLevel}
           onReveal={(view, l) => setScreen({ name: 'reveal', id: view.id, tier: l.tier, level: l.level })}
+          onMatches={toMatches}
+          onStandings={() => setScreen({ name: 'standings', id: screen.id })}
+          onSignedOut={toSignIn}
+        />
+      ) : null}
+      {screen.name === 'standings' ? (
+        <StandingsScreen
+          key={screen.id}
+          id={screen.id}
+          onMatch={() => toMatch(screen.id)}
           onMatches={toMatches}
           onSignedOut={toSignIn}
         />

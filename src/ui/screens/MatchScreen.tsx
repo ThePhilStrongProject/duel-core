@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LEVELS, generatePuzzle } from '../../core/index.ts';
-import type { LevelView, MatchView } from '../api.ts';
+import { type LevelView, type MatchView, resignMatch } from '../api.ts';
 import { Button } from '../components/Button.tsx';
 import { Header } from '../components/Header.tsx';
-import { MODE_NAME, formatPoints, lineNumber } from '../format.ts';
+import { MODE_NAME, formatPoints, lineNumber, matchVerdict } from '../format.ts';
 import { shownView, useMatch } from '../useMatch.ts';
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
   onPlay: (view: MatchView, level: LevelView) => void;
   onReveal: (view: MatchView, level: LevelView) => void;
   onMatches: () => void;
+  onStandings: () => void;
   onSignedOut: () => void;
 }
 
@@ -30,10 +31,12 @@ function rowStatus(l: LevelView, next: MatchView['next']): string {
  * One match: every level in order with its mode, where each player is, and
  * the result of each level both have locked in. Refreshes every 10 s.
  */
-export function MatchScreen({ id, notice, onPlay, onReveal, onMatches, onSignedOut }: Props) {
-  const { load } = useMatch(id);
+export function MatchScreen({ id, notice, onPlay, onReveal, onMatches, onStandings, onSignedOut }: Props) {
+  const { load, replace } = useMatch(id);
   const view = shownView(load);
   const [note, setNote] = useState<string | null>(notice);
+  /** Resigning asks first: the first click arms it, the second resigns. */
+  const [resigning, setResigning] = useState<'no' | 'asking' | 'sending'>('no');
 
   useEffect(() => {
     if (load.kind === 'signed-out') onSignedOut();
@@ -76,8 +79,8 @@ export function MatchScreen({ id, notice, onPlay, onReveal, onMatches, onSignedO
         }
       />
       <p>
-        {view.state === 'finished'
-          ? `Match over. ${view.score.you > view.score.rival ? 'You win' : view.score.you < view.score.rival ? `${rival} wins` : 'A draw'}.`
+        {view.result
+          ? `Match over. ${matchVerdict(view.result, rival)}.`
           : `${rival} has locked in ${rivalDone} of ${view.levels.length} levels. Results show when you have both locked a level in.`}
       </p>
       <div className="scroll">
@@ -115,16 +118,52 @@ export function MatchScreen({ id, notice, onPlay, onReveal, onMatches, onSignedO
         </div>
       </div>
       <p className="muted" role="status">
-        {load.kind === 'offline' ? 'Network not responding. Retrying.' : (note ?? ' ')}
+        {load.kind === 'offline'
+          ? 'Network not responding. Retrying.'
+          : resigning === 'asking'
+            ? `Resign? ${rival} wins the match at once. This cannot be undone.`
+            : (note ?? '\u00a0')}
       </p>
       <div className="row rule">
-        {next ? (
+        {view.result ? (
+          <Button variant="key" onClick={onStandings}>
+            Final standings
+          </Button>
+        ) : null}
+        {next && resigning === 'no' ? (
           <Button variant="key" onClick={() => onPlay(view, next)}>
             Play level {lineNumber(view.levels.indexOf(next))}
           </Button>
         ) : null}
         <span className="spacer" />
-        <Button onClick={onMatches}>[Matches]</Button>
+        {view.state === 'active' && resigning === 'no' ? <Button onClick={() => setResigning('asking')}>[Resign]</Button> : null}
+        {resigning !== 'no' ? (
+          <>
+            <Button
+              variant="key"
+              disabled={resigning === 'sending'}
+              onClick={() => {
+                setResigning('sending');
+                resignMatch(view.id)
+                  .then((v) => {
+                    replace(v);
+                    setNote(null);
+                    onStandings();
+                  })
+                  .catch(() => setNote('The server did not answer. You have not resigned.'))
+                  .finally(() => setResigning('no'));
+              }}
+            >
+              Yes, resign
+            </Button>
+            {/* The safe choice takes focus, as in the setup menu's confirm box. */}
+            <Button variant="key" autoFocus disabled={resigning === 'sending'} onClick={() => setResigning('no')}>
+              No, play on
+            </Button>
+          </>
+        ) : (
+          <Button onClick={onMatches}>[Matches]</Button>
+        )}
       </div>
     </>
   );

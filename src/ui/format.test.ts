@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCycles, formatPoints, formatRatio, lineNumber, ticketLine } from './format.ts';
+import { formatCycles, formatPoints, formatRatio, lineNumber, matchVerdict, ticketLine } from './format.ts';
 
 describe('formatCycles', () => {
   it.each([
@@ -40,5 +40,14 @@ describe('ticketLine', () => {
 describe('formatPoints', () => {
   it('shows half points as ½', () => {
     expect([0, 1, 2, 3, 4, 21].map(formatPoints)).toEqual(['0', '½', '1', '1½', '2', '10½']);
+  });
+});
+
+describe('matchVerdict', () => {
+  it('names the winner and any resignation', () => {
+    expect(matchVerdict({ winner: 'you', resigned: null }, 'Bob')).toBe('You win the match');
+    expect(matchVerdict({ winner: 'rival', resigned: 'you' }, 'Bob')).toBe('Bob wins the match: you resigned');
+    expect(matchVerdict({ winner: 'you', resigned: 'rival' }, 'Bob')).toBe('You win the match: Bob resigned');
+    expect(matchVerdict({ winner: 'draw', resigned: null }, 'Bob')).toBe('The match is drawn');
   });
 });

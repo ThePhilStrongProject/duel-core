@@ -20,9 +20,11 @@ export interface MatchSummary {
   /** Only for your own open invite, so you can copy it again. */
   inviteUrl: string | null;
   createdAt: number;
+  /** How a finished match went for you. */
+  result: 'won' | 'lost' | 'draw' | null;
 }
 
-interface MatchRow {
+export interface MatchRow {
   id: string;
   seed: string;
   created_by: string;
@@ -31,6 +33,8 @@ interface MatchRow {
   invite_token: string | null;
   created_at: number;
   finished_at: number | null;
+  winner: string | null;
+  resigned_by: string | null;
   creator_name: string;
   opponent_name: string | null;
 }
@@ -62,6 +66,7 @@ function summary(row: MatchRow, me: string, publicUrl: string): MatchSummary {
     opponent: mine ? row.opponent_name : row.creator_name,
     inviteUrl: mine && row.state === 'invited' && row.invite_token ? inviteUrl(publicUrl, row.invite_token) : null,
     createdAt: row.created_at,
+    result: row.state !== 'finished' ? null : row.winner === null ? 'draw' : row.winner === me ? 'won' : 'lost',
   };
 }
 

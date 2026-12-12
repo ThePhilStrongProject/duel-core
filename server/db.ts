@@ -78,6 +78,14 @@ export const MIGRATIONS: readonly { version: number; sql: string }[] = [
       );
     `,
   },
+  {
+    // How a finished match ended: the winner (NULL for a draw) and who resigned, if anyone.
+    version: 3,
+    sql: `
+      ALTER TABLE matches ADD COLUMN winner TEXT REFERENCES users (id);
+      ALTER TABLE matches ADD COLUMN resigned_by TEXT REFERENCES users (id);
+    `,
+  },
 ];
 
 /** Applies every migration not yet recorded. Safe to call on every start. */

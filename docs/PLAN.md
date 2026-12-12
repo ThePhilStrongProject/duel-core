@@ -143,7 +143,7 @@ Goal: two signed-in players play a whole tier 0 campaign against each other, lev
 | --- | --- |
 | `users` | id, provider, provider_user_id, display_name, avatar_url, created_at |
 | `sessions` | id, user_id, expires_at |
-| `matches` | id, seed, created_by, opponent, state (`invited`, `active`, `finished`), invite_token, winner, created_at, finished_at |
+| `matches` | id, seed, created_by, opponent, state (`invited`, `active`, `finished`), invite_token, winner (NULL for a draw), resigned_by, created_at, finished_at |
 | `submissions` | match_id, user_id, tier, level, mode, program, total_cycles, test_count, size, cost, locked_at. One row per player per level. |
 
 ### API (JSON, under `/api`)
@@ -161,6 +161,7 @@ Goal: two signed-in players play a whole tier 0 campaign against each other, lev
 | `GET /matches/:id` | Seed, players, each level's mode, who has locked in what, and the revealed results. |
 | `POST /matches/:id/levels/:tier/:level/lock` | Lock in a program (`{ program }` as assembly text). The server verifies it before recording. |
 | `POST /matches/:id/resign` | Resign. |
+| `DELETE /matches/:id` | Withdraw your own open invite. |
 
 ## Milestones
 

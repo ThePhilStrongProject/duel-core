@@ -90,6 +90,8 @@ export interface MatchSummary {
   /** Only for your own open invite. */
   inviteUrl: string | null;
   createdAt: number;
+  /** How a finished match went for this player. */
+  result: 'won' | 'lost' | 'draw' | null;
 }
 
 export const listMatches = () => call<{ matches: MatchSummary[] }>('matches').then((r) => r.matches);
@@ -132,6 +134,8 @@ export interface MatchView {
   /** Points from revealed levels, in halves. */
   score: { you: number; rival: number };
   next: { tier: number; level: number } | null;
+  /** Set once the match is finished. */
+  result: { winner: 'you' | 'rival' | 'draw'; resigned: 'you' | 'rival' | null } | null;
 }
 
 /** Why the server refused a lock-in (status 422). */
@@ -146,3 +150,5 @@ export const lockIn = (id: string, tier: number, level: number, program: string)
     method: 'POST',
     body: JSON.stringify({ program }),
   });
+
+export const resignMatch = (id: string) => call<MatchView>(`matches/${encodeURIComponent(id)}/resign`, { method: 'POST' });
