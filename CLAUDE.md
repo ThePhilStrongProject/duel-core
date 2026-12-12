@@ -56,6 +56,7 @@ pnpm typecheck    # tsc --noEmit
 pnpm lint         # eslint
 pnpm build        # production build
 pnpm server       # API + built client on http://localhost:8787 (from P3)
+pnpm backup       # copy the server database to backups/ (docs/SERVER.md)
 ```
 
 Run `pnpm typecheck && pnpm test` before every commit.
