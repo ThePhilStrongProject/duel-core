@@ -71,3 +71,30 @@ export const signOut = () => call<{ ok: true }>('auth/signout', { method: 'POST'
 export const signInUrl = (provider: string) => apiUrl(`auth/${provider}`);
 
 export const devSignInUrl = (name: string) => `${apiUrl('auth/dev')}?name=${encodeURIComponent(name)}`;
+
+export type MatchState = 'invited' | 'active' | 'finished';
+
+/** One of the player's matches, as `GET /api/matches` lists it. */
+export interface MatchSummary {
+  id: string;
+  state: MatchState;
+  /** True when this player created it. */
+  mine: boolean;
+  /** The other player's name, or null while the invite is open. */
+  opponent: string | null;
+  /** Only for your own open invite. */
+  inviteUrl: string | null;
+  createdAt: number;
+}
+
+export const listMatches = () => call<{ matches: MatchSummary[] }>('matches').then((r) => r.matches);
+
+export const createMatch = () => call<MatchSummary>('matches', { method: 'POST' });
+
+export const withdrawInvite = (id: string) => call<{ ok: true }>(`matches/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export const inviteInfo = (token: string) =>
+  call<{ from: string; own: boolean }>(`invites/${encodeURIComponent(token)}`);
+
+export const acceptInvite = (token: string) =>
+  call<MatchSummary>(`invites/${encodeURIComponent(token)}/accept`, { method: 'POST' });

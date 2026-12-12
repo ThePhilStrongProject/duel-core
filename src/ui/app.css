@@ -1006,3 +1006,21 @@ h1.inverse {
   padding: 0;
   list-style: none;
 }
+
+/* ---- Matches ------------------------------------------------------------ */
+
+.invite-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  padding: 0.5em 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+/* The link itself stays as typed: no upper case, and it can be selected to copy by hand. */
+.invite-link {
+  text-transform: none;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
