@@ -6,3 +6,4 @@ export * from './edit.ts';
 export * from './score.ts';
 export * from './rng.ts';
 export * from './generator/index.ts';
+export * from './match.ts';
