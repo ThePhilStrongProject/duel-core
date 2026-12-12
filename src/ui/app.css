@@ -1024,3 +1024,38 @@ h1.inverse {
   user-select: all;
   overflow-wrap: anywhere;
 }
+
+.level-row .col-mode {
+  width: 10ch;
+  flex-shrink: 0;
+}
+
+.level-row .col-rival {
+  width: 16ch;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The metric this level's mode is decided on. */
+.score-row--mode th,
+.score-row--mode td {
+  background: var(--select);
+}
+
+.reveal-programs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1em;
+  margin-top: 0.5em;
+}
+
+.reveal-program {
+  margin: 0.25em 0 0;
+  padding: 0.5em;
+  border: 1px solid var(--line);
+  font: inherit;
+  white-space: pre;
+  overflow: auto;
+}

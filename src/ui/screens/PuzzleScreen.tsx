@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { type Metrics, type Program, disassemble, generatePuzzle } from '../../core/index.ts';
 import { Button } from '../components/Button.tsx';
 import { Header } from '../components/Header.tsx';
-import { describeFailure, formatCycles, lineNumber, ticketLine } from '../format.ts';
+import { MODE_NAME, MODE_RULE, describeFailure, formatCycles, lineNumber, ticketLine } from '../format.ts';
 import { MachinePane } from '../puzzle/MachinePane.tsx';
 import { Palette } from '../puzzle/Palette.tsx';
 import { ProgramPane } from '../puzzle/ProgramPane.tsx';
@@ -12,7 +12,7 @@ import { TextPane } from '../puzzle/TextPane.tsx';
 import type { HelpTarget } from '../puzzle/describe.ts';
 import { createSession, current, reduce } from '../puzzle/session.ts';
 import { SubmissionRunner } from '../runner.ts';
-import type { PuzzleRef } from '../screens.ts';
+import type { MatchContext, PuzzleRef } from '../screens.ts';
 import { type RunSpeed, STEPS_PER_SECOND } from '../settings.ts';
 import { sound } from '../sound.ts';
 
@@ -29,6 +29,8 @@ interface Props {
   onDraft: (program: Program) => void;
   onPass: (metrics: Metrics, programText: string) => void;
   onFail: () => void;
+  /** Set when the puzzle is a level of a match: the header names the rival and the ticket the mode. */
+  match: MatchContext | null;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -37,7 +39,7 @@ function isTyping(target: EventTarget | null): boolean {
 
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
-export function PuzzleScreen({ puzzle: ref, initialProgram, openingNotice, speed, soundOn, onLevels, onSettings, onDraft, onPass, onFail }: Props) {
+export function PuzzleScreen({ puzzle: ref, initialProgram, openingNotice, speed, soundOn, onLevels, onSettings, onDraft, onPass, onFail, match }: Props) {
   const puzzle = useMemo(() => generatePuzzle(ref), [ref]);
   const tests = useMemo(() => [puzzle.example, ...puzzle.hidden], [puzzle]);
   const [s, dispatch] = useReducer(reduce, undefined, () => createSession(initialProgram, puzzle.example, openingNotice));
@@ -140,8 +142,8 @@ export function PuzzleScreen({ puzzle: ref, initialProgram, openingNotice, speed
       <Header
         right={
           <>
-            <span>Tutorial</span>
-            <Button onClick={onLevels}>[Levels]</Button>
+            <span>{match ? `vs ${match.rival}` : 'Tutorial'}</span>
+            <Button onClick={onLevels}>{match ? '[Match]' : '[Levels]'}</Button>
             <Button onClick={onSettings}>[Settings]</Button>
           </>
         }
@@ -149,6 +151,11 @@ export function PuzzleScreen({ puzzle: ref, initialProgram, openingNotice, speed
       <div className="row">
         <span>{ticketLine(puzzle.ticket, puzzle.spec)}</span>
         <span className="spacer">Par: {formatCycles(puzzle.par.cycles)}</span>
+        {match ? (
+          <span className="inverse">
+            {MODE_NAME[match.mode]}: {MODE_RULE[match.mode]}
+          </span>
+        ) : null}
       </div>
       {/* A disabled fieldset disables every control inside while a submission runs. */}
       <fieldset className="contents" disabled={submitting !== null}>

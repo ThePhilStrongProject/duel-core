@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCycles, formatRatio, lineNumber, ticketLine } from './format.ts';
+import { formatCycles, formatPoints, formatRatio, lineNumber, ticketLine } from './format.ts';
 
 describe('formatCycles', () => {
   it.each([
@@ -34,5 +34,11 @@ describe('lineNumber', () => {
 describe('ticketLine', () => {
   it('joins ticket and spec', () => {
     expect(ticketLine('0042', 'Output every value doubled.')).toBe('Ticket 0042: Output every value doubled.');
+  });
+});
+
+describe('formatPoints', () => {
+  it('shows half points as ½', () => {
+    expect([0, 1, 2, 3, 4, 21].map(formatPoints)).toEqual(['0', '½', '1', '1½', '2', '10½']);
   });
 });

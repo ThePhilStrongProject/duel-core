@@ -8,7 +8,15 @@ const TIER = 0;
 const TIER_COUNT = 12;
 
 /** Shown at the start of a match (from P6): what this tier's hardware is and how levels work. */
-export function TierIntroScreen({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
+export function TierIntroScreen({
+  onContinue,
+  onBack,
+  continueLabel = 'Continue to levels',
+}: {
+  onContinue: () => void;
+  onBack: () => void;
+  continueLabel?: string;
+}) {
   const ops = OPS.filter((op) => OP_SPEC[op].tier <= TIER);
 
   return (
@@ -62,7 +70,7 @@ export function TierIntroScreen({ onContinue, onBack }: { onContinue: () => void
         <Button onClick={onBack}>[Back]</Button>
         <span className="spacer" />
         <Button variant="key" onClick={onContinue}>
-          Continue to levels
+          {continueLabel}
         </Button>
       </div>
     </>
