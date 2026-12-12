@@ -34,11 +34,6 @@ export interface Session {
   entry: NumberEntry | null;
   /** Why the last submission failed; shown while the machine is at the start of the example. */
   notice: string | null;
-  /**
-   * The field whose number entry just closed. Its next click wraps to A, so
-   * the source cycle always comes round to the registers.
-   */
-  wrapNext: { line: number; slot: number } | null;
 }
 
 export type Action =
@@ -81,7 +76,6 @@ export function createSession(
     expected: [...test.expected],
     entry: null,
     notice,
-    wrapNext: null,
   };
 }
 
@@ -122,7 +116,6 @@ function edited(s: Session, program: Program, selected: number | null, breakpoin
     running: false,
     entry: null,
     notice: null,
-    wrapNext: null,
   };
 }
 
@@ -204,8 +197,7 @@ export function reduce(s: Session, a: Action): Session {
       const kind = ins ? OP_SPEC[ins.op].signature[a.slot] : undefined;
       const cur = ins?.args[a.slot];
       if (!ins || kind === undefined || cur === undefined) return s;
-      const wrap = s.wrapNext?.line === a.line && s.wrapNext.slot === a.slot;
-      const next: Operand | 'entry' = wrap ? { kind: 'reg', reg: 'A' } : nextOperand(kind, cur, n);
+      const next = nextOperand(kind, cur, n);
       if (next === 'entry') return reduce(s, { type: 'openEntry', line: a.line, slot: a.slot });
       return edited(s, setOperand(s.program, a.line, a.slot, next), a.line, s.breakpoints);
     }
@@ -231,14 +223,11 @@ export function reduce(s: Session, a: Action): Session {
       const e = s.entry;
       const value = e ? parseEntry(e.text) : null;
       if (!e || value === null) return s;
-      return {
-        ...edited(s, setOperand(s.program, e.line, e.slot, { kind: 'imm', value }), e.line, s.breakpoints),
-        wrapNext: { line: e.line, slot: e.slot },
-      };
+      return edited(s, setOperand(s.program, e.line, e.slot, { kind: 'imm', value }), e.line, s.breakpoints);
     }
 
     case 'entryCancel':
-      return s.entry ? { ...s, entry: null, wrapNext: { line: s.entry.line, slot: s.entry.slot } } : s;
+      return s.entry ? { ...s, entry: null } : s;
 
     case 'entryRegister': {
       const e = s.entry;

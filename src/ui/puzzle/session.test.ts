@@ -71,21 +71,18 @@ describe('editing', () => {
     expect(s.program.instructions[0]?.args[0]).toEqual({ kind: 'target', index: 1 });
   });
 
-  it('clicking an operand cycles it', () => {
-    let s = apply(doubler(), { type: 'cycleOperand', line: 1, slot: 1 });
-    expect(text(s)).toContain('ADD A, B');
+  it('clicking a register or target field steps it', () => {
+    let s = apply(doubler(), { type: 'cycleOperand', line: 1, slot: 0 });
+    expect(text(s)).toContain('ADD B, A');
     s = apply(s, { type: 'cycleOperand', line: 3, slot: 0 });
     expect(s.program.instructions[3]?.args[0]).toEqual({ kind: 'target', index: 1 });
   });
 
-  it('cycling past -1 opens number entry; confirming sets the value', () => {
-    let s = doubler();
-    for (let i = 0; i < 5; i++) s = reduce(s, { type: 'cycleOperand', line: 1, slot: 1 });
-    expect(s.program.instructions[1]?.args[1]).toEqual({ kind: 'imm', value: -1 });
-    expect(s.entry).toBeNull();
-    s = reduce(s, { type: 'cycleOperand', line: 1, slot: 1 });
-    expect(s.entry).toEqual({ line: 1, slot: 1, text: '-1' });
-    s = apply(s, { type: 'entryAdjust', delta: 10 }, { type: 'entryAdjust', delta: -1 });
+  it('one click on a source field opens number entry; confirming sets the value', () => {
+    let s = reduce(doubler(), { type: 'cycleOperand', line: 1, slot: 1 });
+    expect(s.program).toEqual(doubler().program);
+    expect(s.entry).toEqual({ line: 1, slot: 1, text: '0' });
+    s = apply(s, { type: 'entryAdjust', delta: 10 }, { type: 'entryAdjust', delta: -1 }, { type: 'entryAdjust', delta: -1 });
     expect(s.entry?.text).toBe('8');
     s = reduce(s, { type: 'entryConfirm' });
     expect(s.entry).toBeNull();
@@ -153,7 +150,7 @@ describe('debugger', () => {
   it('any edit resets the machine and stops running', () => {
     let s = apply(doubler(), { type: 'run' }, { type: 'tick' }, { type: 'tick' });
     expect(current(s).cycles).toBe(2);
-    s = reduce(s, { type: 'cycleOperand', line: 1, slot: 1 });
+    s = reduce(s, { type: 'cycleOperand', line: 1, slot: 0 });
     expect(current(s).cycles).toBe(0);
     expect(s.history).toHaveLength(1);
     expect(s.running).toBe(false);
@@ -289,7 +286,7 @@ describe('failed submission', () => {
 
   it('an edit clears the notice', () => {
     let s = reduce(doubler(), { type: 'submitFailed', test: failing, notice: 'Failed' });
-    s = reduce(s, { type: 'cycleOperand', line: 1, slot: 1 });
+    s = reduce(s, { type: 'cycleOperand', line: 1, slot: 0 });
     expect(s.notice).toBeNull();
     expect(statusText(s)).toBe('Paused');
   });
@@ -307,34 +304,23 @@ describe('text view', () => {
   });
 });
 
-describe('source fields always reach the registers', () => {
-  /** Click a field until it shows `want`, closing number entry with Cancel. Fails after 20 clicks. */
-  function clickUntil(s: Session, line: number, slot: number, want: string): Session {
-    for (let i = 0; i < 20; i++) {
-      if (text(s).split('\n')[line]?.includes(want)) return s;
-      s = reduce(s, { type: 'cycleOperand', line, slot });
-      if (s.entry) s = reduce(s, { type: 'entryCancel' });
-    }
-    throw new Error(`never reached ${want}: ${text(s)}`);
-  }
-
-  it('SUB starts at a number, and clicking alone reaches SUB A, B', () => {
+describe('source fields', () => {
+  it('a number opens for editing at its current value', () => {
     let s = apply(createSession(EMPTY, TEST), insert('SUB'));
     expect(text(s)).toBe('SUB A, 1\n');
-    s = clickUntil(s, 0, 1, 'SUB A, B');
-    expect(text(s)).toBe('SUB A, B\n');
+    s = reduce(s, { type: 'cycleOperand', line: 0, slot: 1 });
+    expect(s.entry).toEqual({ line: 0, slot: 1, text: '1' });
   });
 
-  it('after number entry closes, the next click on that field wraps to A', () => {
-    let s = apply(createSession(EMPTY, TEST), insert('MOV'));
-    s = apply(s, { type: 'openEntry', line: 0, slot: 1 }, { type: 'entryText', text: '-1' }, { type: 'entryConfirm' });
-    s = reduce(s, { type: 'cycleOperand', line: 0, slot: 1 });
+  it('cancel leaves the value as it was', () => {
+    let s = apply(createSession(EMPTY, TEST), insert('SUB'), { type: 'cycleOperand', line: 0, slot: 1 });
+    s = apply(s, { type: 'entryAdjust', delta: 10 }, { type: 'entryCancel' });
     expect(s.entry).toBeNull();
-    expect(text(s)).toBe('MOV A, A\n');
+    expect(text(s)).toBe('SUB A, 1\n');
   });
 
   it('the number box can set a register directly', () => {
-    let s = apply(createSession(EMPTY, TEST), insert('SUB'), { type: 'openEntry', line: 0, slot: 1 });
+    let s = apply(createSession(EMPTY, TEST), insert('SUB'), { type: 'cycleOperand', line: 0, slot: 1 });
     s = reduce(s, { type: 'entryRegister', reg: 'B' });
     expect(s.entry).toBeNull();
     expect(text(s)).toBe('SUB A, B\n');
