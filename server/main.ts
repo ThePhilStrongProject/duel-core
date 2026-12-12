@@ -11,6 +11,8 @@ try {
 }
 
 const port = Number(process.env.PORT ?? 8787);
+// Unset listens on every interface; 127.0.0.1 keeps the server to this machine (the Funnel still reaches it).
+const hostname = process.env.HOST || undefined;
 const databasePath = process.env.DATABASE_PATH ?? 'data/duelcore.sqlite';
 const distDir = process.env.DIST_DIR ?? 'dist';
 
@@ -18,7 +20,7 @@ const db = openDatabase(databasePath);
 const auth = authConfigFromEnv(process.env, port);
 const app = createApp({ db, distDir, auth });
 
-const server = serve({ fetch: app.fetch, port }, (info) => {
+const server = serve({ fetch: app.fetch, port, ...(hostname ? { hostname } : {}) }, (info) => {
   console.log(`Duel Core server listening on http://localhost:${info.port}`);
   const providers = Object.keys(auth.providers);
   console.log(`Public URL ${auth.publicUrl}; sign-in: ${providers.length ? providers.join(', ') : 'no providers set up'}${auth.devLogin ? ' (+ dev login)' : ''}; ${auth.allowlist.size} allowed account(s).`);

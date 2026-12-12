@@ -7,4 +7,5 @@ coverage
 .vite
 .DS_Store
 /data/
+/backups/
 .env
