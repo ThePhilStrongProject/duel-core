@@ -58,7 +58,7 @@ Top to bottom inside the screen:
 - Click a palette key to insert that instruction **after** the selected line (or at the end if nothing is selected). New instructions get default operands: `IN A`, `OUT A`, `MOV A, 1`, `ADD A, A`, `SUB A, 1`, `JMP` to the first line, `JZ A` / `JNZ A` to the first line, `HALT`.
 - Each operand is shown as a bracketed field: `[A]`, `[1]`, `[@01]`. Clicking cycles through valid values:
   - registers: `A`, `B`
-  - sources: `A`, `B`, `0`, `1`, `2`, `-1`, then `[#]`, which opens a small number entry (click-to-type, with on-screen `+1`, `-1`, `+10`, `-10` buttons so the mouse alone can set any value)
+  - sources: one click opens a small number entry at once (click-to-type, with on-screen `+1`, `-1`, `+10`, `-10` buttons so the mouse alone can set any value, and `A` and `B` buttons to use a register instead). Cancel leaves the value unchanged.
   - jump targets: each line number in turn, plus `END`
 - Click the gutter dot to toggle a breakpoint (`.` off, `*` on). `RUN` pauses when the next instruction is a breakpoint.
 - `MOVE ^` / `MOVE V` / `DELETE` act on the selected line. Jump targets are remapped as defined in ISA.md.
