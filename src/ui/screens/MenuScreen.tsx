@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { type Settings, nextSpeed } from '../settings.ts';
 import { sound } from '../sound.ts';
 
-type ItemId = 'single' | 'multi' | 'effects' | 'speed' | 'sound' | 'reset' | 'credits';
+type ItemId = 'tutorial' | 'multi' | 'effects' | 'speed' | 'sound' | 'reset' | 'credits';
 
 const HELP: Record<ItemId, string> = {
-  single: 'Start the campaign: 9 levels on Rev 0 hardware. Your progress and best programs are kept.',
-  multi: 'Race a rival on the same puzzle. Not installed yet.',
+  tutorial: 'Learn the machine: 3 practice levels on Rev 0 hardware, offline. Your progress is kept.',
+  multi: 'Play a whole campaign against a rival, level by level. Not installed yet.',
   effects: 'Scanlines, vignette and flicker on the terminal.',
   speed: 'How fast a program runs when you press Run in the debugger.',
   sound: 'Relay click per step, beep on failure, chime on pass.',
-  reset: "Erase every level's progress and best scores. Asks first.",
+  reset: "Erase the tutorial's progress. Asks first.",
   credits:
     'Start-up font: IBM VGA 8x16 from The Ultimate Oldschool PC Font Pack by VileR (int10h.org), licensed CC BY-SA 4.0.',
 };
@@ -22,17 +22,17 @@ interface Props {
   onChange: (s: Settings) => void;
   reducedMotion: boolean;
   onResetProgress: () => void;
-  onSinglePlayer: () => void;
+  onTutorial: () => void;
 }
 
 /**
- * The game's home: a 2000s BIOS setup utility. Starts single player, lists
+ * The game's home: a 2000s BIOS setup utility. Starts the tutorial, lists
  * multiplayer (not installed yet), and holds the settings. Mouse first: a
  * click picks an item or changes its value, and pointing at an item explains
  * it in the help box.
  */
-export function MenuScreen({ settings, onChange, reducedMotion, onResetProgress, onSinglePlayer }: Props) {
-  const [selected, setSelected] = useState<ItemId>('single');
+export function MenuScreen({ settings, onChange, reducedMotion, onResetProgress, onTutorial }: Props) {
+  const [selected, setSelected] = useState<ItemId>('tutorial');
   const [note, setNote] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -60,10 +60,6 @@ export function MenuScreen({ settings, onChange, reducedMotion, onResetProgress,
 
       <div className="setup-main">
         <div className="setup-col setup-col--left">
-          <button {...itemProps('single')} onClick={onSinglePlayer}>
-            <span aria-hidden="true">►</span>
-            <span>Start Single Player</span>
-          </button>
           <button
             {...itemProps('multi')}
             aria-disabled="true"
@@ -75,6 +71,10 @@ export function MenuScreen({ settings, onChange, reducedMotion, onResetProgress,
           >
             <span aria-hidden="true">►</span>
             <span>Start Multiplayer</span>
+          </button>
+          <button {...itemProps('tutorial')} onClick={onTutorial}>
+            <span aria-hidden="true">►</span>
+            <span>Tutorial</span>
           </button>
         </div>
 
@@ -132,7 +132,7 @@ export function MenuScreen({ settings, onChange, reducedMotion, onResetProgress,
       {confirming ? (
         <div className="setup-dialog-backdrop">
           <div className="setup-dialog" role="alertdialog" aria-modal="true" aria-label="Reset progress">
-            <span>Erase all progress and best scores?</span>
+            <span>Erase the tutorial's progress?</span>
             <div className="setup-dialog-buttons">
               <button
                 type="button"

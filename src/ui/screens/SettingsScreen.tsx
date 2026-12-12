@@ -66,7 +66,7 @@ export function SettingsScreen({ settings, onChange, reducedMotion, onResetProgr
           <div className="row">
             {confirming ? (
               <>
-                <span>Erase every level&apos;s progress and best scores?</span>
+                <span>Erase the tutorial&apos;s progress?</span>
                 <Button
                   variant="key"
                   onClick={() => {

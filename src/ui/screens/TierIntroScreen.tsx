@@ -7,7 +7,7 @@ const TIER = 0;
 /** Tiers 0 to 10 plus the satirical Cloud LLM epilogue (docs/BRIEF.md). */
 const TIER_COUNT = 12;
 
-/** Shown when single player starts: what this tier's hardware is and how levels work. */
+/** Shown at the start of a match (from P6): what this tier's hardware is and how levels work. */
 export function TierIntroScreen({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
   const ops = OPS.filter((op) => OP_SPEC[op].tier <= TIER);
 

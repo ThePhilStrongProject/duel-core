@@ -8,8 +8,6 @@ import { type PuzzleRef, isCampaign } from '../screens.ts';
 interface Props {
   puzzle: PuzzleRef;
   metrics: Metrics;
-  /** This submission beat the saved best for the level. */
-  newBest: boolean;
   onRetry: () => void;
   /** Null when there is no next level to go to. */
   onNext: (() => void) | null;
@@ -17,7 +15,7 @@ interface Props {
 }
 
 /** After a passing submission: each metric with par and ratio (lower is better). */
-export function ResultScreen({ puzzle: ref, metrics, newBest, onRetry, onNext, onLevels }: Props) {
+export function ResultScreen({ puzzle: ref, metrics, onRetry, onNext, onLevels }: Props) {
   const puzzle = useMemo(() => generatePuzzle(ref), [ref]);
   const { par } = puzzle;
   const certification = isCampaign(ref) && LEVELS[ref.level - 1]?.certification;
@@ -34,7 +32,6 @@ export function ResultScreen({ puzzle: ref, metrics, newBest, onRetry, onNext, o
         Ticket {puzzle.ticket}: {puzzle.title}
       </p>
       <h2 className="inverse">All {metrics.testCount} tests passed</h2>
-      {newBest ? <p role="status">New best score for this level.</p> : null}
       <div className="scroll">
         <table className="score-table">
           <thead>
