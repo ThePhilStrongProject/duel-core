@@ -41,8 +41,10 @@ export default defineConfig({
     }),
   ],
   worker: { format: 'es' },
+  // The game server (pnpm server) answers /api; in development Vite forwards to it.
+  server: { proxy: { '/api': 'http://localhost:8787' } },
   test: {
-    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'server/**/*.test.ts'],
     environment: 'node',
   },
 });

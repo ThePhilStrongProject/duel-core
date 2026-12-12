@@ -6,3 +6,5 @@ dist-ssr
 coverage
 .vite
 .DS_Store
+/data/
+.env

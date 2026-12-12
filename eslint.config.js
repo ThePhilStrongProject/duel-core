@@ -63,7 +63,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.config.{js,ts}', 'scripts/**/*.ts', 'tests/**/*.ts'],
+    files: ['*.config.{js,ts}', 'scripts/**/*.ts', 'tests/**/*.ts', 'server/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
   coreGuards,
