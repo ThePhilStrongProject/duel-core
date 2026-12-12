@@ -36,3 +36,17 @@ export function describeFailure(f: Failure): string {
       return 'did not halt within 100,000 cycles';
   }
 }
+
+/** Match modes as players see them (docs/PLAN.md, Phase 2 "Match rules"). */
+export const MODE_NAME = { race: 'Race', golf: 'Golf', budget: 'Budget' } as const;
+export const MODE_RULE = {
+  race: 'Fewest cycles wins',
+  golf: 'Fewest instructions wins',
+  budget: 'Lowest cost wins',
+} as const;
+
+/** Match points are kept in halves: 5 → "2½". */
+export function formatPoints(halves: number): string {
+  const whole = Math.floor(halves / 2);
+  return halves % 2 === 0 ? String(whole) : whole === 0 ? '½' : `${whole}½`;
+}

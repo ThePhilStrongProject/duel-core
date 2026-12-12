@@ -5,6 +5,8 @@
  * the server (GitHub Pages) find no API and keep multiplayer switched off.
  */
 
+import type { Failure, Metrics, Mode } from '../core/index.ts';
+
 export interface Player {
   id: string;
   provider: string;
@@ -21,6 +23,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** The JSON body, when there was one: for a refused lock-in, what went wrong. */
+    readonly body: unknown = null,
   ) {
     super(`${status} ${code}`);
   }
@@ -39,7 +43,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const body = type.includes('application/json') ? ((await res.json()) as unknown) : null;
   if (!res.ok || body === null) {
     const code = body && typeof body === 'object' && 'error' in body ? String(body.error) : 'unavailable';
-    throw new ApiError(res.status, code);
+    throw new ApiError(res.status, code, body);
   }
   return body as T;
 }
@@ -72,6 +76,7 @@ export const signInUrl = (provider: string) => apiUrl(`auth/${provider}`);
 
 export const devSignInUrl = (name: string) => `${apiUrl('auth/dev')}?name=${encodeURIComponent(name)}`;
 
+
 export type MatchState = 'invited' | 'active' | 'finished';
 
 /** One of the player's matches, as `GET /api/matches` lists it. */
@@ -98,3 +103,46 @@ export const inviteInfo = (token: string) =>
 
 export const acceptInvite = (token: string) =>
   call<MatchSummary>(`invites/${encodeURIComponent(token)}/accept`, { method: 'POST' });
+
+/** One player's side of a level. The rival's metrics and program stay null until both have locked in. */
+export interface PlayerLevel {
+  locked: boolean;
+  metrics: Metrics | null;
+  program: string | null;
+}
+
+export interface LevelView {
+  tier: number;
+  level: number;
+  mode: Mode;
+  points: number;
+  you: PlayerLevel;
+  rival: PlayerLevel;
+  outcome: 'you' | 'rival' | 'draw' | null;
+}
+
+/** A match as the signed-in player sees it (`GET /api/matches/:id`). */
+export interface MatchView {
+  id: string;
+  state: MatchState;
+  seed: string;
+  you: string;
+  rival: string | null;
+  levels: LevelView[];
+  /** Points from revealed levels, in halves. */
+  score: { you: number; rival: number };
+  next: { tier: number; level: number } | null;
+}
+
+/** Why the server refused a lock-in (status 422). */
+export type LockRefusal =
+  | { pass: false; error: 'assemble'; message: string }
+  | { pass: false; error: 'failed'; testIndex: number; failure: Failure };
+
+export const getMatch = (id: string) => call<MatchView>(`matches/${encodeURIComponent(id)}`);
+
+export const lockIn = (id: string, tier: number, level: number, program: string) =>
+  call<MatchView>(`matches/${encodeURIComponent(id)}/levels/${tier}/${level}/lock`, {
+    method: 'POST',
+    body: JSON.stringify({ program }),
+  });

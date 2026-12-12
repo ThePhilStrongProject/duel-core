@@ -134,7 +134,7 @@ Goal: two signed-in players play a whole tier 0 campaign against each other, lev
   - GitHub and Google OAuth through the `arctic` library.
   - A `sessions` table and an HTTP-only, `Secure`, `SameSite=Lax` session cookie.
   - The database stores only the provider, the provider's user ID, a display name and an avatar URL.
-- **Verification:** the server runs `runTests` from `src/core/score.ts` in a `worker_threads` worker. The existing 100,000-cycle cap per test bounds each run.
+- **Verification:** the server assembles the program, regenerates the level from the match seed and runs `runTests` from `src/core/score.ts` on all 21 tests. It runs inline rather than in a worker thread: the 100,000-cycle cap per test bounds a run (21 tests to the cap take about 100 ms), and each player locks in each level only once.
 - **Updates:** the client polls the match while its screen is open (every 10 s, and whenever the tab regains focus). There are no WebSockets.
 
 ### Data model
@@ -144,7 +144,7 @@ Goal: two signed-in players play a whole tier 0 campaign against each other, lev
 | `users` | id, provider, provider_user_id, display_name, avatar_url, created_at |
 | `sessions` | id, user_id, expires_at |
 | `matches` | id, seed, created_by, opponent, state (`invited`, `active`, `finished`), invite_token, winner, created_at, finished_at |
-| `submissions` | match_id, user_id, tier, level, mode, program, total_cycles, test_count, size, cost, locked_at |
+| `submissions` | match_id, user_id, tier, level, mode, program, total_cycles, test_count, size, cost, locked_at. One row per player per level. |
 
 ### API (JSON, under `/api`)
 

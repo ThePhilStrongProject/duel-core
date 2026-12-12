@@ -8,17 +8,19 @@ import { MenuScreen } from './screens/MenuScreen.tsx';
 import { type SignInOutcome, SignInScreen } from './screens/SignInScreen.tsx';
 import { InviteScreen } from './screens/InviteScreen.tsx';
 import { MatchesScreen } from './screens/MatchesScreen.tsx';
+import { MatchScreen } from './screens/MatchScreen.tsx';
+import { RevealScreen } from './screens/RevealScreen.tsx';
 import { PuzzleScreen } from './screens/PuzzleScreen.tsx';
 import { ResultScreen } from './screens/ResultScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
 import { TierIntroScreen } from './screens/TierIntroScreen.tsx';
-import { type PuzzleRef, SCREEN_NAMES, type Screen, isCampaign, puzzleKey } from './screens.ts';
+import { type MatchContext, type PuzzleRef, SCREEN_NAMES, type Screen, isCampaign, puzzleKey } from './screens.ts';
 import type { Settings } from './settings.ts';
 import { browserStorage, load, save } from './storage.ts';
 import { nextTutorialLevel, tutorialStatus } from './tutorial.ts';
 import { usePrefersReducedMotion } from './useReducedMotion.ts';
-import { serverOnline } from './api.ts';
-import { formatCycles } from './format.ts';
+import { ApiError, type LevelView, type LockRefusal, type MatchView, lockIn, serverOnline } from './api.ts';
+import { describeFailure, formatCycles, lineNumber } from './format.ts';
 
 const BOOT_KEY = 'duelcore.booted';
 
@@ -113,11 +115,11 @@ function devScreen(): Screen | null {
     case 'matches':
       return { name: 'matches' };
     case 'intro':
-      return { name: 'intro' };
+      return { name: 'intro', then: null };
     case 'levels':
       return { name: 'levels' };
     case 'puzzle':
-      return { name: 'puzzle', puzzle, program: EMPTY_PROGRAM, notice: null };
+      return { name: 'puzzle', puzzle, program: EMPTY_PROGRAM, notice: null, match: null };
     case 'settings':
       return { name: 'settings', back: { name: 'levels' } };
     default: {
@@ -127,6 +129,8 @@ function devScreen(): Screen | null {
         name: 'result',
         puzzle,
         metrics: { cycles: totalCycles / 21, totalCycles, testCount: 21, size: par.size, cost: par.cost + 1 },
+        programText: '',
+        match: null,
       };
     }
   }
@@ -148,6 +152,9 @@ export function App() {
   const [progress, setProgress] = useState<Progress>(saved.progress);
   /** The program last on screen for each puzzle this session, so leaving and retrying keeps it. */
   const [drafts, setDrafts] = useState<Record<string, Program>>({});
+  /** Matches whose hardware intro has been shown this session. */
+  const [introSeen, setIntroSeen] = useState<ReadonlySet<string>>(() => new Set());
+  const [locking, setLocking] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
@@ -198,9 +205,46 @@ export function App() {
     return { program: EMPTY_PROGRAM, notice: null };
   };
 
-  const passed = (ref: PuzzleRef, metrics: Metrics, programText: string) => {
+  const passed = (ref: PuzzleRef, metrics: Metrics, programText: string, match: MatchContext | null) => {
     if (isCampaign(ref)) setProgress((p) => recordPass(p, ref.level, metrics, programText));
-    setScreen({ name: 'result', puzzle: ref, metrics });
+    setLocking({ busy: false, error: null });
+    setScreen({ name: 'result', puzzle: ref, metrics, programText, match });
+  };
+
+  /** Opens a level of a match: the hardware intro first, the first time a match is opened this session. */
+  const playMatchLevel = (view: MatchView, l: LevelView) => {
+    const ref: PuzzleRef = { level: l.level, campaignSeed: view.seed };
+    const match: MatchContext = { id: view.id, tier: l.tier, mode: l.mode, rival: view.rival ?? 'Rival' };
+    const puzzleScreen: Screen = { name: 'puzzle', puzzle: ref, ...startingProgram(ref), match };
+    if (!introSeen.has(view.id) && !view.levels.some((x) => x.you.locked)) {
+      setIntroSeen((s) => new Set(s).add(view.id));
+      setScreen({ name: 'intro', then: puzzleScreen });
+    } else {
+      setScreen(puzzleScreen);
+    }
+  };
+
+  const lockRefusalText = (e: unknown): string => {
+    if (e instanceof ApiError && e.status === 422 && e.body && typeof e.body === 'object') {
+      const r = e.body as LockRefusal;
+      if (r.error === 'failed') return `The server refused it: test ${lineNumber(r.testIndex)} ${describeFailure(r.failure)}.`;
+      return `The server refused it: ${r.message}.`;
+    }
+    if (e instanceof ApiError && e.code === 'already_locked') return 'This level is already locked in.';
+    if (e instanceof ApiError && e.status === 401) return 'Your logon has expired. Log on again, then lock in.';
+    return 'The server did not answer. Try again.';
+  };
+
+  const lockInLevel = (ref: PuzzleRef, match: MatchContext, programText: string) => {
+    setLocking({ busy: true, error: null });
+    lockIn(match.id, match.tier, ref.level, programText)
+      .then((view) => {
+        setLocking({ busy: false, error: null });
+        const l = view.levels.find((x) => x.tier === match.tier && x.level === ref.level);
+        if (l?.outcome) setScreen({ name: 'reveal', id: view.id, tier: match.tier, level: ref.level });
+        else setScreen({ name: 'match', id: view.id, notice: `Locked in. Waiting for ${match.rival} to lock in this level.` });
+      })
+      .catch((e: unknown) => setLocking({ busy: false, error: lockRefusalText(e) }));
   };
 
   const failed = (ref: PuzzleRef) => {
@@ -213,7 +257,9 @@ export function App() {
     return () => openPuzzle({ ...ref, level });
   };
 
-  const openPuzzle = (ref: PuzzleRef) => setScreen({ name: 'puzzle', puzzle: ref, ...startingProgram(ref) });
+  const openPuzzle = (ref: PuzzleRef, match: MatchContext | null = null) =>
+    setScreen({ name: 'puzzle', puzzle: ref, ...startingProgram(ref), match });
+  const toMatch = (id: string) => setScreen({ name: 'match', id, notice: null });
 
   // The BIOS start-up comes before the terminal is on, so it fills the whole window.
   if (screen.name === 'boot') return <BootScreen onDone={finishBoot} reducedMotion={reducedMotion} />;
@@ -236,7 +282,31 @@ export function App() {
 
   return (
     <Crt>
-      {screen.name === 'matches' ? <MatchesScreen onMenu={toMenu} onOpen={null} onSignedOut={toSignIn} /> : null}
+      {screen.name === 'matches' ? (
+        <MatchesScreen onMenu={toMenu} onOpen={(m) => toMatch(m.id)} onSignedOut={toSignIn} />
+      ) : null}
+      {screen.name === 'match' ? (
+        <MatchScreen
+          key={screen.id}
+          id={screen.id}
+          notice={screen.notice}
+          onPlay={playMatchLevel}
+          onReveal={(view, l) => setScreen({ name: 'reveal', id: view.id, tier: l.tier, level: l.level })}
+          onMatches={toMatches}
+          onSignedOut={toSignIn}
+        />
+      ) : null}
+      {screen.name === 'reveal' ? (
+        <RevealScreen
+          key={`${screen.id}-${screen.tier}-${screen.level}`}
+          id={screen.id}
+          tier={screen.tier}
+          level={screen.level}
+          onNext={playMatchLevel}
+          onMatch={() => toMatch(screen.id)}
+          onSignedOut={toSignIn}
+        />
+      ) : null}
       {screen.name === 'invite' ? (
         <InviteScreen
           token={screen.token}
@@ -251,7 +321,13 @@ export function App() {
           }}
         />
       ) : null}
-      {screen.name === 'intro' ? <TierIntroScreen onContinue={toLevels} onBack={toMenu} /> : null}
+      {screen.name === 'intro' ? (
+        <TierIntroScreen
+          onContinue={() => (screen.then ? setScreen(screen.then) : toLevels())}
+          onBack={() => (screen.then?.name === 'puzzle' && screen.then.match ? toMatch(screen.then.match.id) : toMenu())}
+          continueLabel={screen.then ? 'Continue to level 1' : 'Continue to levels'}
+        />
+      ) : null}
       {screen.name === 'levels' ? <LevelListScreen progress={progress} onPlay={openPuzzle} onMenu={toMenu} /> : null}
       {screen.name === 'puzzle' ? (
         <PuzzleScreen
@@ -261,13 +337,14 @@ export function App() {
           openingNotice={screen.notice}
           speed={settings.speed}
           soundOn={settings.sound}
-          onLevels={toLevels}
+          onLevels={() => (screen.match ? toMatch(screen.match.id) : toLevels())}
           onSettings={toSettings}
+          match={screen.match}
           onDraft={(program) => {
             const key = puzzleKey(screen.puzzle);
             setDrafts((d) => (d[key] === program ? d : { ...d, [key]: program }));
           }}
-          onPass={(metrics, text) => passed(screen.puzzle, metrics, text)}
+          onPass={(metrics, text) => passed(screen.puzzle, metrics, text, screen.match)}
           onFail={() => failed(screen.puzzle)}
         />
       ) : null}
@@ -275,9 +352,19 @@ export function App() {
         <ResultScreen
           puzzle={screen.puzzle}
           metrics={screen.metrics}
-          onRetry={() => openPuzzle(screen.puzzle)}
-          onNext={nextLevel(screen.puzzle)}
-          onLevels={toLevels}
+          onRetry={() => openPuzzle(screen.puzzle, screen.match)}
+          onNext={screen.match ? null : nextLevel(screen.puzzle)}
+          onLevels={() => (screen.match ? toMatch(screen.match.id) : toLevels())}
+          match={
+            screen.match
+              ? {
+                  mode: screen.match.mode,
+                  onLockIn: () => screen.match && lockInLevel(screen.puzzle, screen.match, screen.programText),
+                  locking: locking.busy,
+                  error: locking.error,
+                }
+              : null
+          }
         />
       ) : null}
       {screen.name === 'settings' ? (

@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { LEVELS, type Metrics, generatePuzzle } from '../../core/index.ts';
+import { LEVELS, type Metrics, type Mode, generatePuzzle } from '../../core/index.ts';
 import { Button } from '../components/Button.tsx';
 import { Header } from '../components/Header.tsx';
-import { formatCycles, formatRatio } from '../format.ts';
+import { MODE_NAME, MODE_RULE, formatCycles, formatRatio } from '../format.ts';
 import { type PuzzleRef, isCampaign } from '../screens.ts';
 
 interface Props {
@@ -12,10 +12,18 @@ interface Props {
   /** Null when there is no next level to go to. */
   onNext: (() => void) | null;
   onLevels: () => void;
+  /** In a match: the practice run passed, and the player may lock the program in. */
+  match: {
+    mode: Mode;
+    onLockIn: () => void;
+    locking: boolean;
+    /** Why the server refused the last lock-in, if it did. */
+    error: string | null;
+  } | null;
 }
 
 /** After a passing submission: each metric with par and ratio (lower is better). */
-export function ResultScreen({ puzzle: ref, metrics, onRetry, onNext, onLevels }: Props) {
+export function ResultScreen({ puzzle: ref, metrics, onRetry, onNext, onLevels, match }: Props) {
   const puzzle = useMemo(() => generatePuzzle(ref), [ref]);
   const { par } = puzzle;
   const certification = isCampaign(ref) && LEVELS[ref.level - 1]?.certification;
@@ -31,7 +39,15 @@ export function ResultScreen({ puzzle: ref, metrics, onRetry, onNext, onLevels }
       <p>
         Ticket {puzzle.ticket}: {puzzle.title}
       </p>
-      <h2 className="inverse">All {metrics.testCount} tests passed</h2>
+      <h2 className="inverse">
+        All {metrics.testCount} tests passed{match ? ' (practice run)' : ''}
+      </h2>
+      {match ? (
+        <p role="status">
+          {match.error ??
+            `${MODE_NAME[match.mode]}: ${MODE_RULE[match.mode]}. Lock in to send this program to the server. It is final: one lock-in per level.`}
+        </p>
+      ) : null}
       <div className="scroll">
         <table className="score-table">
           <thead>
@@ -66,6 +82,20 @@ export function ResultScreen({ puzzle: ref, metrics, onRetry, onNext, onLevels }
           </p>
         ) : null}
       </div>
+      {match ? (
+        <div className="row rule">
+          <Button variant="key" disabled={match.locking} onClick={match.onLockIn}>
+            {match.locking ? 'Locking in…' : 'Lock in'}
+          </Button>
+          <Button variant="key" disabled={match.locking} onClick={onRetry}>
+            Keep improving
+          </Button>
+          <span className="spacer" />
+          <Button disabled={match.locking} onClick={onLevels}>
+            [Match]
+          </Button>
+        </div>
+      ) : (
       <div className="row rule">
         <Button variant="key" onClick={onRetry}>
           Retry for a better score
@@ -79,6 +109,7 @@ export function ResultScreen({ puzzle: ref, metrics, onRetry, onNext, onLevels }
           Level list
         </Button>
       </div>
+      )}
     </>
   );
 }

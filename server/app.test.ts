@@ -31,7 +31,7 @@ describe('server app', () => {
   });
 
   it('returns JSON 404s under /api', async () => {
-    for (const path of ['/api/nope', '/api/matches/123', '/api']) {
+    for (const path of ['/api/nope', '/api/nope/123', '/api']) {
       const res = await app.request(path);
       expect(res.status).toBe(404);
       expect(res.headers.get('content-type')).toContain('application/json');

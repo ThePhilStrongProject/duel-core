@@ -56,6 +56,28 @@ export const MIGRATIONS: readonly { version: number; sql: string }[] = [
       );
     `,
   },
+  {
+    // One submission per player per level, not per match. No match had been played on
+    // version 1, so the table is rebuilt rather than copied.
+    version: 2,
+    sql: `
+      DROP TABLE submissions;
+      CREATE TABLE submissions (
+        match_id TEXT NOT NULL REFERENCES matches (id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users (id),
+        tier INTEGER NOT NULL,
+        level INTEGER NOT NULL,
+        mode TEXT NOT NULL,
+        program TEXT NOT NULL,
+        total_cycles INTEGER NOT NULL,
+        test_count INTEGER NOT NULL,
+        size INTEGER NOT NULL,
+        cost INTEGER NOT NULL,
+        locked_at INTEGER NOT NULL,
+        PRIMARY KEY (match_id, user_id, tier, level)
+      );
+    `,
+  },
 ];
 
 /** Applies every migration not yet recorded. Safe to call on every start. */
