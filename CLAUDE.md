@@ -1,6 +1,6 @@
 # Duel Core
 
-Browser game: two players write assembly for the same tiny CPU to solve the same procedurally generated puzzle. Fewest cycles (or smallest program, or lowest cost) wins. The CPU gains hardware across 11 tiers, and the interface moves forward through computing eras with it, starting as a 1970s terminal.
+Browser game: two players write assembly for the same tiny CPU to solve the same procedurally generated puzzle. Fewest cycles (or smallest program, or lowest cost) wins. The CPU gains hardware across 11 tiers (plus a 12th, satirical "Cloud LLM" epilogue), and the interface moves forward through computing eras with it, starting as a 1970s terminal.
 
 **Current scope: Phase 1 only.** Single player, hardware tier 0, terminal interface. No backend, no multiplayer, no other tiers. See `docs/PLAN.md`.
 

@@ -18,7 +18,7 @@ Each puzzle has a par for each metric, taken from the generator's reference solu
 2. When ready, they press **Run without debugger**. The program runs at full speed against hidden tests.
 3. Pass: the level is complete and scores are recorded. Fail: the failing test is loaded into the debugger as the new visible example.
 
-## Hardware tiers (11)
+## Hardware tiers (12)
 
 | Tier | Name | Adds | Interface era |
 | --- | --- | --- | --- |
@@ -32,9 +32,18 @@ Each puzzle has a par for each metric, taken from the generator's reference solu
 | 7 | Dual Core | Second core, shared memory, XCHG, CORE | 2010s flat dark UI |
 | 8 | Von Neumann | Code in shared memory | 2010s flat dark UI |
 | 9 | GPU | 16 lanes in lockstep, LANE, BAR | Modern |
-| 10 | FPGA | Configure logic cells and wire them (final level) | Present day |
+| 10 | FPGA | Configure logic cells and wire them (last real tier) | Present day |
+| 11 | Cloud LLM | Satirical epilogue: no CPU, just a chat box (see below) | Present day, chat app |
 
-Each tier has 8 generated levels plus a fixed certification level (99 levels in total).
+Tiers 0 to 10 each have 8 generated levels plus a fixed certification level (99 levels in total).
+
+### Tier 11: Cloud LLM (satire)
+
+A joke epilogue after the FPGA. The "hardware" is a chat box. The player wins by copying the puzzle's question and pasting it in. The interface then whirs away for a while: it counts tokens, shows a running bill, and makes satirical statements in the voice of an over-confident assistant. Then it hands over the whole answer. The joke is the contrast with ten tiers of earning every cycle.
+
+- It's **purely simulated and scripted**. No real model and no network call is involved, which keeps the "No AI anywhere" decision below intact.
+- It mocks the general trope of cloud AI assistants, not any real product, company or person, and uses no one else's branding.
+- Still open: how many levels it has, how it is scored (if at all), and whether it appears in multiplayer.
 
 ## Decisions already made
 
@@ -53,3 +62,4 @@ Each tier has 8 generated levels plus a fixed certification level (99 levels in 
 4. Tiers 5 and 6 (timing).
 5. Tiers 7 to 10, Contention and Core War modes, random mode per round.
 6. Hints.
+7. Tier 11, Cloud LLM: the satirical epilogue.
