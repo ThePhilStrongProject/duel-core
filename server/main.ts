@@ -1,16 +1,27 @@
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
+import { authConfigFromEnv } from './auth.ts';
 import { openDatabase } from './db.ts';
+
+// Secrets come from a git-ignored .env (docs/SERVER.md). It is optional.
+try {
+  process.loadEnvFile();
+} catch {
+  // No .env: use the real environment only.
+}
 
 const port = Number(process.env.PORT ?? 8787);
 const databasePath = process.env.DATABASE_PATH ?? 'data/duelcore.sqlite';
 const distDir = process.env.DIST_DIR ?? 'dist';
 
 const db = openDatabase(databasePath);
-const app = createApp({ db, distDir });
+const auth = authConfigFromEnv(process.env, port);
+const app = createApp({ db, distDir, auth });
 
 const server = serve({ fetch: app.fetch, port }, (info) => {
   console.log(`Duel Core server listening on http://localhost:${info.port}`);
+  const providers = Object.keys(auth.providers);
+  console.log(`Public URL ${auth.publicUrl}; sign-in: ${providers.length ? providers.join(', ') : 'no providers set up'}${auth.devLogin ? ' (+ dev login)' : ''}; ${auth.allowlist.size} allowed account(s).`);
 });
 
 function shutdown(): void {

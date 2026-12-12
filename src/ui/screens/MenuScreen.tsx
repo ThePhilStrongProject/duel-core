@@ -6,7 +6,7 @@ type ItemId = 'tutorial' | 'multi' | 'effects' | 'speed' | 'sound' | 'reset' | '
 
 const HELP: Record<ItemId, string> = {
   tutorial: 'Learn the machine: 3 practice levels on Rev 0 hardware, offline. Your progress is kept.',
-  multi: 'Play a whole campaign against a rival, level by level. Not installed yet.',
+  multi: 'Play a whole campaign against a rival, level by level.',
   effects: 'Scanlines, vignette and flicker on the terminal.',
   speed: 'How fast a program runs when you press Run in the debugger.',
   sound: 'Relay click per step, beep on failure, chime on pass.',
@@ -23,6 +23,9 @@ interface Props {
   reducedMotion: boolean;
   onResetProgress: () => void;
   onTutorial: () => void;
+  /** Whether the multiplayer server answers: it does not on builds hosted without it. */
+  multiplayer: 'checking' | 'online' | 'offline';
+  onMultiplayer: () => void;
 }
 
 /**
@@ -31,7 +34,7 @@ interface Props {
  * click picks an item or changes its value, and pointing at an item explains
  * it in the help box.
  */
-export function MenuScreen({ settings, onChange, reducedMotion, onResetProgress, onTutorial }: Props) {
+export function MenuScreen({ settings, onChange, reducedMotion, onResetProgress, onTutorial, multiplayer, onMultiplayer }: Props) {
   const [selected, setSelected] = useState<ItemId>('tutorial');
   const [note, setNote] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -62,11 +65,19 @@ export function MenuScreen({ settings, onChange, reducedMotion, onResetProgress,
         <div className="setup-col setup-col--left">
           <button
             {...itemProps('multi')}
-            aria-disabled="true"
-            className={`${itemProps('multi').className} setup-item--off`}
+            aria-disabled={multiplayer === 'online' ? undefined : true}
+            className={`${itemProps('multi').className}${multiplayer === 'online' ? '' : ' setup-item--off'}`}
             onClick={() => {
+              if (multiplayer === 'online') {
+                onMultiplayer();
+                return;
+              }
               setSelected('multi');
-              setNote('Multiplayer: not installed. No rival detected on the line.');
+              setNote(
+                multiplayer === 'checking'
+                  ? 'Multiplayer: looking for the server…'
+                  : 'Multiplayer: not installed. No rival detected on the line.',
+              );
             }}
           >
             <span aria-hidden="true">►</span>

@@ -2,15 +2,20 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { type AuthConfig, registerAuth, sameOriginWrites } from './auth.ts';
 import type { Database } from './db.ts';
 
 export interface AppOptions {
   db: Database;
   /** The built client (Vite's `dist/`). */
   distDir: string;
+  /** Sign-in settings. Without them no provider is offered and nobody can sign in. */
+  auth?: AuthConfig;
 }
 
-export function createApp({ db, distDir }: AppOptions): Hono {
+const NO_AUTH: AuthConfig = { publicUrl: 'http://localhost:8787', providers: {}, allowlist: new Set(), devLogin: false };
+
+export function createApp({ db, distDir, auth = NO_AUTH }: AppOptions): Hono {
   const root = resolve(distDir);
   const app = new Hono();
 
@@ -22,6 +27,9 @@ export function createApp({ db, distDir }: AppOptions): Hono {
       return c.json({ ok: false }, 503);
     }
   });
+
+  app.use('/api/*', sameOriginWrites(auth.publicUrl));
+  registerAuth(app, db, auth);
 
   app.all('/api', (c) => c.json({ error: 'not_found' }, 404));
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));

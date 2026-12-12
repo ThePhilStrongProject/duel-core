@@ -5,6 +5,7 @@ import { EMPTY_PROGRESS, type Progress, recordFailure, recordPass } from './prog
 import { BootScreen } from './screens/BootScreen.tsx';
 import { LevelListScreen } from './screens/LevelListScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
+import { type SignInOutcome, SignInScreen } from './screens/SignInScreen.tsx';
 import { PuzzleScreen } from './screens/PuzzleScreen.tsx';
 import { ResultScreen } from './screens/ResultScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
@@ -14,6 +15,7 @@ import type { Settings } from './settings.ts';
 import { browserStorage, load, save } from './storage.ts';
 import { nextTutorialLevel, tutorialStatus } from './tutorial.ts';
 import { usePrefersReducedMotion } from './useReducedMotion.ts';
+import { serverOnline } from './api.ts';
 import { formatCycles } from './format.ts';
 
 const BOOT_KEY = 'duelcore.booted';
@@ -34,6 +36,21 @@ function markBootSeen(): void {
   }
 }
 
+/**
+ * Coming back from GitHub or Google, the server sends the player to
+ * `/?signin=ok|refused|error`. Open the logon screen to say how it went, and
+ * tidy the address bar.
+ */
+function signInReturn(): SignInOutcome | null {
+  const q = new URLSearchParams(window.location.search);
+  const outcome = q.get('signin');
+  if (outcome !== 'ok' && outcome !== 'refused' && outcome !== 'error') return null;
+  q.delete('signin');
+  const rest = q.toString();
+  window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+  return outcome;
+}
+
 const EMPTY_PROGRAM: Program = { instructions: [], labels: {} };
 
 /** Dev only: `?screen=result&level=9` opens a screen directly, for layout work. */
@@ -49,6 +66,8 @@ function devScreen(): Screen | null {
       return { name: 'boot' };
     case 'menu':
       return { name: 'menu' };
+    case 'signin':
+      return { name: 'signin', outcome: null };
     case 'intro':
       return { name: 'intro' };
     case 'levels':
@@ -72,7 +91,12 @@ function devScreen(): Screen | null {
 export function App() {
   const [storage] = useState(browserStorage);
   const [saved] = useState(() => load(storage));
-  const [screen, setScreen] = useState<Screen>(() => devScreen() ?? (bootSeen() ? { name: 'menu' } : { name: 'boot' }));
+  const [screen, setScreen] = useState<Screen>(() => {
+    const outcome = signInReturn();
+    if (outcome) return { name: 'signin', outcome };
+    return devScreen() ?? (bootSeen() ? { name: 'menu' } : { name: 'boot' });
+  });
+  const [multiplayer, setMultiplayer] = useState<'checking' | 'online' | 'offline'>('checking');
   const [settings, setSettings] = useState<Settings>(saved.settings);
   const [progress, setProgress] = useState<Progress>(saved.progress);
   /** The program last on screen for each puzzle this session, so leaving and retrying keeps it. */
@@ -82,6 +106,14 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.effects = settings.effects && !reducedMotion ? 'on' : 'off';
   }, [settings.effects, reducedMotion]);
+
+  useEffect(() => {
+    let live = true;
+    void serverOnline().then((ok) => live && setMultiplayer(ok ? 'online' : 'offline'));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     save(storage, { progress, settings });
@@ -144,8 +176,14 @@ export function App() {
         reducedMotion={reducedMotion}
         onResetProgress={resetProgress}
         onTutorial={toLevels}
+        multiplayer={multiplayer}
+        onMultiplayer={() => setScreen({ name: 'signin', outcome: null })}
       />
     );
+  }
+  if (screen.name === 'signin') {
+    // The matches list arrives in P5; until then the logon screen is the end of the line.
+    return <SignInScreen outcome={screen.outcome} onBack={toMenu} onMatches={null} />;
   }
 
   return (
