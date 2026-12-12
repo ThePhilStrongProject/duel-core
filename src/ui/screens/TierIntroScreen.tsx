@@ -4,7 +4,8 @@ import { Header } from '../components/Header.tsx';
 import { Rev0Wireframe } from '../components/Rev0Wireframe.tsx';
 
 const TIER = 0;
-const TIER_COUNT = 11;
+/** Tiers 0 to 10 plus the satirical Cloud LLM epilogue (docs/BRIEF.md). */
+const TIER_COUNT = 12;
 
 /** Shown when single player starts: what this tier's hardware is and how levels work. */
 export function TierIntroScreen({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
